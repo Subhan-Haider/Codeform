@@ -202,7 +202,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                 </div>
                 {appearance.fill !== 'solid' && <div className="field-pair"><ColorField name="Second color" color={appearance.secondary} change={secondary => setLook({ secondary })}/>{appearance.fill === 'linear' && <Field name="Gradient angle"><input type="number" min="0" max="360" value={appearance.angle} onChange={event => setLook({ angle: Number(event.target.value) })}/></Field>}</div>}
                 <div className="field-pair"><ColorField name="Finder color" color={appearance.finder || appearance.ink} change={finder => setLook({ finder })}/><Field name="Frame text"><input maxLength={30} value={appearance.frame} placeholder="Scan me" onChange={event => setLook({ frame: event.target.value })}/></Field></div>
-                <label className="button file-button"><ImagePlus size={17}/> Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async event => {
+                <label className="button file-button"><ImagePlus size={17}/> Upload logo<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
                   const file = event.currentTarget.files?.[0];
                   event.currentTarget.value = '';
                   if (!file) return;

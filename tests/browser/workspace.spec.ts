@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('QR code is verified, downloadable, and decodable from an image', async ({ page }) => {
   const errors: string[] = [];
@@ -16,9 +17,31 @@ test('QR code is verified, downloadable, and decodable from an image', async ({ 
   expect(download.suggestedFilename()).toMatch(/\.png$/);
   const path = await download.path();
   await page.getByRole('link', { name: 'Scanner', exact: true }).click();
-  await page.getByLabel('Choose image').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: await import('node:fs/promises').then(fs => fs.readFile(path)) });
+  await page.getByLabel('Choose image').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: await readFile(path) });
   await expect(page.getByText('https://example.org/new', { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Advanced settings', { exact: true }).click();
+  const upload = page.getByLabel('Upload logo');
+  await upload.setInputFiles({
+    name: 'codeform-512.png',
+    mimeType: 'application/octet-stream',
+    buffer: await readFile('public/codeform-512.png'),
+  });
+  const removeLogo = page.getByRole('button', { name: 'Remove logo' });
+  await expect(removeLogo).toBeVisible();
+  await expect(page.getByText('Scan verified')).toBeVisible();
+  await removeLogo.click();
+  await upload.setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('This is a text file.'),
+  });
+  await expect(page.getByRole('alert')).toContainText('Use a PNG, JPG or WebP image under 800 KB.');
+  await expect(removeLogo).toHaveCount(0);
 });
 
 test('validates barcode, saves project, and prepares print sheets', async ({ page }) => {

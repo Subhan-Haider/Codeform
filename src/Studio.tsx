@@ -148,7 +148,7 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
     <div className="studio-grid">
       <aside className="panel utility-panel studio-elements"><h2>Elements</h2>
         {buttons.map(({ kind, icon: Icon }) => <button key={kind} className="button" onClick={() => add(kind)}><Icon size={16}/> {kind}</button>)}
-        <label className="button file-button"><ImagePlus size={16}/> Image<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async event => {
+        <label className="button file-button"><ImagePlus size={16}/> Image<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
           const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
           try { add('Image', await rasterFile(file)); } catch (error) { notify(errorText(error), true); }
         }}/></label>

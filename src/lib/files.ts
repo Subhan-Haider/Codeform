@@ -37,21 +37,28 @@ export async function exportSymbol(image: SymbolImage, format: string, size: num
   download(blob, name + '.' + format);
 }
 export async function rasterFile(file: File, limit = 800000) {
-  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > limit) {
-    throw new Error('Use a PNG, JPG or WebP image under ' + Math.round(limit / 1000) + ' KB.');
-  }
-  const url = URL.createObjectURL(file);
+  const unsupported = 'Use a PNG, JPG or WebP image under ' + Math.round(limit / 1000) + ' KB.';
+  if (file.size >= limit) throw new Error(unsupported);
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const matches = (signature: number[], offset = 0) => signature.every((byte, index) => header[offset + index] === byte);
+  let type: string;
+  if (matches([137, 80, 78, 71, 13, 10, 26, 10])) type = 'image/png';
+  else if (matches([255, 216, 255])) type = 'image/jpeg';
+  else if (matches([82, 73, 70, 70]) && matches([87, 69, 66, 80], 8)) type = 'image/webp';
+  else throw new Error(unsupported);
+  const image = new Blob([file], { type });
+  const url = URL.createObjectURL(image);
   try {
     const preview = new Image();
     preview.src = url;
-    await preview.decode();
+    await preview.decode().catch(() => { throw new Error('This image could not be opened.'); });
     if (preview.naturalWidth * preview.naturalHeight > 24000000) throw new Error('This image has too many pixels.');
   } finally { URL.revokeObjectURL(url); }
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error('Could not read the image.'));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(image);
   });
 }
 export function csvRow(values: string[]) {
