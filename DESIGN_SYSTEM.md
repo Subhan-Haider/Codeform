@@ -16,7 +16,7 @@ Codeform is a focused workspace for creating codes, labels, and business documen
 
 ## Workspace and page patterns
 
-- The horizontal header keeps QR codes, barcodes, projects and the tools directory visible beside command search, appearance, settings and help. On mobile, the main tools remain visible in a compact horizontal row, with settings and help in a menu below the header.
+- The horizontal header keeps QR codes, barcodes, projects and the tools directory visible beside search and appearance. Settings and Help share a menu. On mobile, the main links move to a second row.
 - The generator shows code content on the left and a live preview with download on the right. Frequently used content types, barcode symbologies and colors have direct controls; visual pattern swatches illustrate the selected module style. Barcode previews retain the native artwork proportions. The preview includes its download and expandable file settings, and secondary appearance controls remain independently expandable. On narrow screens, content, preview and download appear before styling.
 - The directory groups tools by workspace purpose, using familiar icons, descriptive rows, and a balanced two-column layout. Projects and inventory use searchable lists and tables with contextual actions, real counts, loading feedback, and meaningful empty states. Inventory records become labeled rows on mobile, with their actions available without horizontal scrolling. Templates use the actual editable artwork as their focal point.
 - Custom codes use a segmented tool selector. Batch inputs and output reports share a single bordered, two-column workspace with a muted output area. Printing and invoicing use the same pattern, including sticky previews and output actions on wide screens.

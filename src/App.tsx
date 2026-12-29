@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Monitor, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PenTool, Printer, QrCode, ReceiptText, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Ellipsis, Folder, Monitor, Grid2X2, Hash, Layers3, LayoutTemplate, Moon, PenTool, Printer, QrCode, ReceiptText, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
 import Generator from './Generator.tsx';
 import { Dialog, EmptyState, LoadingState, PageHeading, Field } from './ui.tsx';
 import type { Project } from './lib/projects.ts';
@@ -33,9 +33,9 @@ const sections = [
 const directory = { id: 'tools', label: 'All tools', description: 'Browse the complete workspace', icon: Grid2X2 };
 const pages = [...sections.flatMap(item => item.items), directory, { id: 'settings', label: 'Settings', description: 'Appearance and local storage', icon: Settings }, { id: 'help', label: 'Help & documentation', description: 'Answers and workspace guidance', icon: CircleHelp }];
 const mainLinks = [
-  { id: 'qr', label: 'QR codes', icon: QrCode },
-  { id: 'barcode', label: 'Barcodes', icon: Barcode },
-  { id: 'projects', label: 'My projects', icon: Folder },
+  { id: 'qr', label: 'QR codes' },
+  { id: 'barcode', label: 'Barcodes' },
+  { id: 'projects', label: 'My projects' },
   directory,
 ];
 const locationPage = () => pages.find(item => item.id === location.hash.slice(1))?.id ?? 'qr';
@@ -62,6 +62,7 @@ export default function App() {
   const [palette, setPalette] = useState(false);
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [theme, setTheme] = useState(readTheme);
   const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const [online, setOnline] = useState(navigator.onLine);
@@ -133,20 +134,18 @@ export default function App() {
         <div className="topbar-inner">
           <a className="brand" href="#qr" aria-label="Codeform home" onClick={event => { event.preventDefault(); navigate('qr'); }}><img src="/codeform.svg" alt="" width="34" height="34"/><span>codeform</span></a>
           <nav className="primary-navigation" aria-label="Main tools">
-            {mainLinks.map(({ id, icon: Icon, label }) => <a className={'nav-item' + (id === page || (id === 'tools' && directoryActive) ? ' current' : '')} key={id} href={'#' + id} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={17}/><span>{label}</span></a>)}
+            {mainLinks.map(({ id, label }) => <a className={'nav-item' + (id === page || (id === 'tools' && directoryActive) ? ' current' : '')} key={id} href={'#' + id} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}>{label}</a>)}
           </nav>
           <div className="topbar-actions">
             {!online && <span className="offline-badge"><WifiOff size={15}/> Offline</span>}
-            <button className="search-trigger" onClick={() => { setQuery(''); setPalette(true); setMenuOpen(false); }} aria-label="Search tools"><Search size={17}/><span>Search</span><kbd><Command size={11}/> K</kbd></button>
-            <button className="icon-button theme-trigger" aria-label="Toggle color theme" title="Toggle color theme" onClick={() => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' || (theme === 'system' && systemDark) ? <Moon size={18}/> : <Sun size={18}/>}</button>
-            <a className={'icon-button desktop-preference' + (page === 'settings' ? ' current' : '')} aria-label="Settings" title="Settings" href="#settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('settings'); }}><Settings size={19}/></a>
-            <a className={'icon-button desktop-preference' + (page === 'help' ? ' current' : '')} aria-label="Help" title="Help" href="#help" aria-current={page === 'help' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('help'); }}><CircleHelp size={19}/></a>
-            <button className="icon-button mobile-menu" title={menuOpen ? 'Close navigation' : 'Open navigation'} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(current => !current)}>{menuOpen ? <X size={21}/> : <Menu size={21}/>}</button>
+            <button className="search-trigger" onClick={() => { setQuery(''); setPalette(true); setMenuOpen(false); }} aria-label="Search tools" aria-keyshortcuts="Control+K Meta+K"><Search size={17}/><span>Search</span></button>
+            <button className="icon-button" aria-label="Toggle color theme" title="Toggle color theme" onClick={() => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' || (theme === 'system' && systemDark) ? <Moon size={18}/> : <Sun size={18}/>}</button>
+            <button ref={menuTrigger} className={'icon-button' + (menuOpen || page === 'settings' || page === 'help' ? ' current' : '')} title={menuOpen ? 'Close navigation' : 'Settings and help'} aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls={menuOpen ? 'workspace-navigation' : undefined} onClick={() => setMenuOpen(current => !current)}>{menuOpen ? <X size={19}/> : <Ellipsis size={21}/>}</button>
           </div>
         </div>
         {menuOpen && <>
-          <button className="nav-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close navigation" tabIndex={-1}/>
-          <nav className="mobile-navigation" id="workspace-navigation" aria-label="Workspace navigation">
+          <button className="nav-backdrop" onClick={() => setMenuOpen(false)} aria-label="Dismiss navigation" tabIndex={-1}/>
+          <nav className="utility-navigation" id="workspace-navigation" aria-label="Workspace navigation" onKeyDown={event => { if (event.key === 'Escape') menuTrigger.current?.focus(); }}>
             <a className={'nav-item' + (page === 'settings' ? ' current' : '')} href="#settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('settings'); }}><Settings size={19}/><span>Settings</span></a>
             <a className={'nav-item' + (page === 'help' ? ' current' : '')} href="#help" aria-current={page === 'help' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('help'); }}><CircleHelp size={19}/><span>Help</span></a>
           </nav>
