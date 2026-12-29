@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Text, UserRound, Wifi } from 'lucide-react';
 import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
@@ -58,6 +58,12 @@ function getBarcodeDraft(data: unknown): BarcodeDraft {
   return { format: draft.format, value: draft.value, options };
 }
 
+function focusContent(fields: HTMLDivElement | null) {
+  const input = fields?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+  input?.focus();
+  input?.select();
+}
+
 export default function Generator({ mode, project, notify, print, onSave }: {
   mode: 'qr' | 'barcode'; project?: Project; notify: Notice; print: (image: SymbolImage) => void; onSave: (project: Project) => void;
 }) {
@@ -75,6 +81,14 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   const [encoder, setEncoder] = useState<{ buildBarcode: typeof import('./lib/barcode.ts')['buildBarcode'] }>();
   const [encoderError, setEncoderError] = useState('');
   const [verification, setVerification] = useState<{ image: SymbolImage; resolution: number; passed: boolean }>();
+  const contentFields = useRef<HTMLDivElement>(null);
+  const focusRequested = useRef(false);
+  useLayoutEffect(() => {
+    if (focusRequested.current) {
+      focusRequested.current = false;
+      focusContent(contentFields.current);
+    }
+  }, [qr.type, bar.format]);
   const type = contentTypes.find(item => item.id === qr.type)!;
   const appearance = qr.appearance;
   const colors = isQr ? appearance : bar.options;
@@ -109,13 +123,22 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   }, [image, resolution]);
 
   function selectType(id: string) {
-    if (id === qr.type) return;
+    if (id === qr.type) {
+      focusContent(contentFields.current);
+      return;
+    }
+    focusRequested.current = true;
     const fields: Fields = id === 'url' ? { value: defaultPayload } : {};
     setQr(previous => ({ ...previous, type: id, fields }));
   }
   function selectBarcodeFormat(label: string) {
     const format = findBarcode(label);
-    if (!format || label === bar.format) return;
+    if (!format) return;
+    if (label === bar.format) {
+      focusContent(contentFields.current);
+      return;
+    }
+    focusRequested.current = true;
     setBar(previous => ({ ...previous, format: format[1], value: previous.value === findBarcode(previous.format)?.[2] ? format[2] : previous.value }));
   }
   const setField = (key: string, value: string) => setQr(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } }));
@@ -172,7 +195,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
             {commonBarcodeFormats.map(({id, label, icon: Icon}) => <button className={bar.format === id ? 'selected' : ''} key={id} aria-pressed={bar.format === id} onClick={() => selectBarcodeFormat(id)}><Icon size={19}/><span>{label}</span></button>)}
           </div>}
           {isQr ? <>
-            <div className="content-fields">
+            <div className="content-fields" ref={contentFields}>
               {type.fields.map(field => <Field name={field.label} key={field.key}>
                 {field.multiline ? <textarea value={qr.fields[field.key] ?? ''} placeholder={field.placeholder} maxLength={3500} onChange={event => setField(field.key, event.target.value)}/> :
                   <span className={type.hosted && field.key === 'value' && type.id !== 'whatsapp' ? 'input-icon' : ''}>
@@ -186,7 +209,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               </>}
               {type.hosted && type.id !== 'url' && <p className="small muted">This code links to content hosted elsewhere.</p>}
             </div>
-          </> : <div className="content-fields">
+          </> : <div className="content-fields" ref={contentFields}>
             <Field name="Barcode value"><input value={bar.value} onChange={event => setBar(previous => ({ ...previous, value: event.target.value }))} maxLength={2048}/></Field>
             {/^(EAN|UPC|ITF-14|GS1)/.test(bar.format) && <p className="muted small">Use your assigned GTIN for retail.</p>}
           </div>}

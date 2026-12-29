@@ -25,6 +25,36 @@ test('styled QR code is verified and downloadable as PNG', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('choosing a generator type focuses its first content field', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('Website URL')).not.toBeFocused();
+  const types = page.getByLabel('Content type');
+  await types.selectOption('mecard');
+  await expect(page.getByLabel('Full name')).toBeFocused();
+  await page.keyboard.type('Alex Morgan');
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Morgan');
+
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(page.getByLabel('Plain text')).toBeFocused();
+  await page.keyboard.type('Hello');
+  await expect(page.getByLabel('Plain text')).toHaveValue('Hello');
+
+  await types.selectOption('url');
+  const url = page.getByLabel('Website URL');
+  await expect(url).toBeFocused();
+  await page.keyboard.type('https://example.org');
+  await expect(url).toHaveValue('https://example.org');
+
+  await page.goto('/#barcode');
+  await page.getByLabel('Barcode format').selectOption('EAN-13');
+  const barcode = page.getByLabel('Barcode value');
+  await expect(barcode).toBeFocused();
+  await page.keyboard.type('590123412345');
+  await expect(barcode).toHaveValue('590123412345');
+  await page.getByRole('button', { name: 'EAN-13', exact: true }).click();
+  await expect(barcode).toBeFocused();
+});
+
 test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Customize', { exact: true }).click();
