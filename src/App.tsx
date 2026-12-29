@@ -151,7 +151,7 @@ export default function App() {
           </nav>
         </>}
       </header>
-      <main id="main-content" className={'main-content' + (page === 'qr' || page === 'barcode' ? ' generator-page' : '')} tabIndex={-1}>
+      <main id="main-content" className={'main-content' + (page === 'qr' ? ' generator-page qr-generator-page' : page === 'barcode' ? ' generator-page' : '')} tabIndex={-1}>
         <Suspense fallback={<div className="panel loading"><LoadingState text="Loading tool…"/></div>}>
           {page === 'qr' || page === 'barcode' ? <Generator key={page + editingKey} mode={page} project={project?.tool === page ? project : undefined} notify={notify} print={handlePrint} onSave={setProject}/> :
             page === 'tools' ? <>

@@ -509,3 +509,73 @@ summary::-webkit-details-marker { display: none; }
 .social-logo-grid button { display: grid; place-items: center; gap: 5px; min-height: 58px; padding: 7px 3px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 650; }
 .social-logo-grid button:hover, .social-logo-grid button[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .logo-reset-colors { justify-self: start; }
+
+/* QR generator work area */
+.qr-generator-page .page-heading { margin-bottom: 28px; }
+.qr-generator-page h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.045em; }
+.qr-generator-page .generator-save { min-height: 44px; }
+.qr-generator {
+  --qr-panel-padding: 24px;
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  gap: 18px 24px;
+  overflow: visible;
+}
+.qr-generator .panel { border-radius: 16px; padding: var(--qr-panel-padding); }
+.qr-generator .section-heading { margin-bottom: 18px; }
+.qr-generator .content-type-select select { min-height: 44px; border-color: var(--border); }
+.qr-generator .content-type-select select:focus { border-color: var(--accent-line); }
+.qr-generator .type-shortcuts {
+  gap: 6px;
+  margin-bottom: 24px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.qr-generator .type-shortcuts button { min-height: 62px; border-color: var(--border); border-radius: 9px; }
+.qr-generator .type-shortcuts button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+.qr-generator .generator-options { padding-bottom: 4px; }
+.qr-generator .appearance-quick { border: 0; padding: 0 0 20px; }
+.qr-generator .generator-options .generator-disclosure { border-bottom: 0; }
+.qr-generator .generator-disclosure summary:hover { color: var(--accent); }
+.qr-generator .preview-panel { align-self: start; padding-bottom: 8px; background: var(--surface); }
+.qr-generator .preview-inner { position: static; }
+.qr-generator .preview-heading { margin-bottom: 14px; }
+.qr-generator .expand-preview { width: 40px; height: 40px; }
+.qr-generator .preview-stage {
+  min-height: 284px;
+  padding-block: 20px;
+  border-radius: 11px;
+  background-color: color-mix(in srgb, var(--accent-soft) 56%, var(--preview));
+}
+.qr-generator .symbol-frame { width: min(228px, calc(100% - 40px)); }
+.qr-generator .preview-status { min-height: 44px; }
+.qr-generator .preview-export { padding-top: 0; margin-bottom: 10px; }
+.qr-generator .download-button { min-height: 50px; }
+
+@media (min-width: 901px) and (min-height: 760px) {
+  .qr-generator .preview-panel { position: sticky; top: 24px; }
+}
+@media (min-width: 981px) and (min-height: 760px) {
+  .qr-generator .preview-panel { top: calc(var(--top) + 24px); }
+}
+@media (max-width: 900px) {
+  .qr-generator { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 720px) {
+  .qr-generator-page { padding-top: 18px; }
+  .qr-generator-page .page-heading { margin-bottom: 16px; }
+  .qr-generator { --qr-panel-padding: 16px; gap: 14px; }
+  .qr-generator .section-heading, .qr-generator .type-shortcuts { margin-bottom: 14px; }
+  .qr-generator .type-shortcuts button { min-height: 44px; }
+  .qr-generator .type-shortcuts button:nth-child(n+4) { display: flex; }
+  .qr-generator .preview-heading { margin-bottom: 10px; }
+  .qr-generator .preview-stage { min-height: 198px; padding-block: 16px; }
+  .qr-generator .symbol-frame { width: min(164px, calc(100% - 40px)); }
+  .qr-generator .preview-status { min-height: 38px; }
+  .qr-generator .expand-preview { width: 44px; height: 44px; }
+}

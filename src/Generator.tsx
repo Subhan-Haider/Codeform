@@ -180,8 +180,8 @@ export default function Generator({ mode, project, notify, print, onSave }: {
     <PageHeading title={isQr ? 'QR Code Generator' : 'Barcode Generator'} description={isQr ? 'Create a QR code for a link, text or contact details.' : 'Create a barcode for a product, asset or label.'}>
       <button className="button generator-save" disabled={preparingLogo} aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button>
     </PageHeading>
-    <div className="panel generator-grid">
-      <div className="generator-content">
+    <div className={isQr ? 'generator-grid qr-generator' : 'panel generator-grid'}>
+      <div className={isQr ? 'panel generator-content' : 'generator-content'}>
         <div className="section-heading">
           <h2>{isQr ? 'Content' : 'Barcode data'}</h2>
           {isQr && <label className="content-type-select">
@@ -228,7 +228,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         </section>
       </div>
 
-      <aside className="preview-panel" aria-label="Code preview">
+      <aside className={isQr ? 'panel preview-panel' : 'preview-panel'} aria-label="Code preview">
         <div className="preview-inner">
           <div className="preview-heading"><h2>Live preview</h2><button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button></div>
           <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
@@ -262,7 +262,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         </div>
       </aside>
 
-      <div className="generator-options">
+      <div className={isQr ? 'panel generator-options' : 'generator-options'}>
         <section className="appearance-quick" aria-label="Appearance">
           <div className="spread">
             <h2>Appearance</h2>
