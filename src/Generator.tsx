@@ -99,6 +99,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
     } catch (error) { return { error: errorText(error) }; }
   }, [qr, bar, isQr, encoder, encoderError]);
   const image = styled.image;
+  const barcodeAspectRatio = !isQr && image ? image.width / image.height : undefined;
   const imageUrl = useMemo(() => image ? svgUrl(image.svg) : '', [image]);
   const verified = verification?.image === image && verification?.resolution === resolution ? verification?.passed : undefined;
   const caution = isQr && appearance.margin < 4 ? 'Use a quiet zone of at least four modules.' :
@@ -180,8 +181,8 @@ export default function Generator({ mode, project, notify, print, onSave }: {
     <PageHeading title={isQr ? 'QR Code Generator' : 'Barcode Generator'} description={isQr ? 'Create a QR code for a link, text or contact details.' : 'Create a barcode for a product, asset or label.'}>
       <button className="button generator-save" disabled={preparingLogo} aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button>
     </PageHeading>
-    <div className={isQr ? 'generator-grid qr-generator' : 'panel generator-grid'}>
-      <div className={isQr ? 'panel generator-content' : 'generator-content'}>
+    <div className="generator-grid">
+      <div className="panel generator-content">
         <div className="section-heading">
           <h2>{isQr ? 'Content' : 'Barcode data'}</h2>
           {isQr && <label className="content-type-select">
@@ -200,10 +201,10 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         </div>
         <section aria-label={isQr ? 'QR content' : 'Barcode data'}>
           {isQr && <div className="type-shortcuts" role="group" aria-label="Popular QR formats">
-            {commonQrTypes.map(({id, label, icon: Icon}) => <button className={type.id === id ? 'selected' : ''} key={id} aria-pressed={type.id === id} onClick={() => selectType(id)}><Icon size={19}/><span>{label}</span></button>)}
+            {commonQrTypes.map(({id, label, icon: Icon}) => <button key={id} aria-pressed={type.id === id} onClick={() => selectType(id)}><Icon size={19}/><span>{label}</span></button>)}
           </div>}
           {!isQr && <div className="type-shortcuts" role="group" aria-label="Popular symbologies">
-            {commonBarcodeFormats.map(({id, label, icon: Icon}) => <button className={bar.format === id ? 'selected' : ''} key={id} aria-pressed={bar.format === id} onClick={() => selectBarcodeFormat(id)}><Icon size={19}/><span>{label}</span></button>)}
+            {commonBarcodeFormats.map(({id, label, icon: Icon}) => <button key={id} aria-pressed={bar.format === id} onClick={() => selectBarcodeFormat(id)}><Icon size={19}/><span>{label}</span></button>)}
           </div>}
           {isQr ? <>
             <div className="content-fields" ref={contentFields}>
@@ -228,11 +229,11 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         </section>
       </div>
 
-      <aside className={isQr ? 'panel preview-panel' : 'preview-panel'} aria-label="Code preview">
+      <aside className="panel preview-panel" aria-label="Code preview">
         <div className="preview-inner">
           <div className="preview-heading"><h2>Live preview</h2><button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button></div>
           <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
-            <div className="symbol-frame" style={!isQr && image ? { aspectRatio: image.width / image.height, maxWidth: Math.min(360, 220 * image.width / image.height) } : undefined}>
+            <div className="symbol-frame" style={barcodeAspectRatio ? { aspectRatio: barcodeAspectRatio, maxWidth: `calc(var(--barcode-preview-height) * ${barcodeAspectRatio})` } : undefined}>
               <div className={'symbol-paper' + (colors.transparent ? ' checker' : '')}>
                 {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty">{isQr ? <QrCode size={35}/> : <Barcode size={35}/>} <span>{!isQr && !encoder && !encoderError ? 'Loading barcode preview…' : 'Waiting for valid data'}</span></div>}
               </div>
@@ -262,7 +263,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         </div>
       </aside>
 
-      <div className={isQr ? 'panel generator-options' : 'generator-options'}>
+      <div className="panel generator-options">
         <section className="appearance-quick" aria-label="Appearance">
           <div className="spread">
             <h2>Appearance</h2>
