@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Text, UserRound, Wifi } from 'lucide-react';
-import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode, logoIcons, logoShapes } from './lib/symbols.ts';
+import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode, logoIcons, logoShapes, socialLogoIcons } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
 import type { Fields } from './lib/payload.ts';
@@ -91,6 +91,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   }, [qr.type, bar.format]);
   const type = contentTypes.find(item => item.id === qr.type)!;
   const appearance = qr.appearance;
+  const socialLogo = socialLogoIcons.find(icon => icon.id === appearance.logoIcon);
   const colors = isQr ? appearance : bar.options;
   const styled = useMemo(() => {
     try {
@@ -145,6 +146,16 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   const setLook = (update: Partial<Appearance>) => setQr(previous => ({ ...previous, appearance: { ...previous.appearance, ...update } }));
   const setBarLook = (update: Partial<BarcodeOptions>) => setBar(previous => ({ ...previous, options: { ...previous.options, ...update } }));
   const updateColors = (update: Partial<Pick<Appearance, 'ink' | 'paper' | 'transparent'>>) => isQr ? setLook(update) : setBarLook(update);
+
+  function selectSocialLogo(icon: typeof socialLogoIcons[number]) {
+    const whiteContrast = contrastRatio('#ffffff', icon.background);
+    const blackContrast = contrastRatio('#000000', icon.background);
+    setLook({
+      logoIcon: icon.id,
+      logoColor: whiteContrast >= blackContrast ? '#ffffff' : '#000000',
+      logoBackground: icon.background,
+    });
+  }
 
   async function saveProject() {
     if (!name.trim() || saving) return;
@@ -290,9 +301,21 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               {appearance.logoTextEnabled && <>
                 <div className="logo-mode-switch" role="group" aria-label="Logo type">
                   <button type="button" aria-pressed={!appearance.logoIcon} onClick={() => setLook({ logoIcon: '', logoText: appearance.logoText || 'A' })}>Initials</button>
-                  <button type="button" aria-pressed={Boolean(appearance.logoIcon)} onClick={() => setLook({ logoIcon: appearance.logoIcon || 'star' })}>Symbol</button>
+                  <button type="button" aria-pressed={Boolean(appearance.logoIcon && !socialLogo)} onClick={() => {
+                    if (!appearance.logoIcon || socialLogo) setLook({ logoIcon: 'star' });
+                  }}>Symbol</button>
+                  <button type="button" aria-pressed={Boolean(socialLogo)} onClick={() => {
+                    if (!socialLogo) selectSocialLogo(socialLogoIcons[0]);
+                  }}>Social media</button>
                 </div>
-                {appearance.logoIcon ? <div className="logo-icon-grid" role="group" aria-label="Logo symbols">
+                {socialLogo ? <div className="social-logo-grid" role="group" aria-label="Social media logos">
+                  {socialLogoIcons.map(icon => <button type="button" key={icon.id} aria-pressed={socialLogo.id === icon.id} onClick={() => {
+                    if (socialLogo.id !== icon.id) selectSocialLogo(icon);
+                  }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d={icon.path} fill="currentColor"/></svg>
+                    <span>{icon.label}</span>
+                  </button>)}
+                </div> : appearance.logoIcon ? <div className="logo-icon-grid" role="group" aria-label="Logo symbols">
                   {logoIcons.map(icon => <button type="button" key={icon.id} aria-label={icon.label + ' symbol'} title={icon.label} aria-pressed={appearance.logoIcon === icon.id} onClick={() => setLook({ logoIcon: icon.id })}>
                     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d={icon.path} fill="currentColor" fillRule="evenodd"/></svg>
                   </button>)}
@@ -307,9 +330,10 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                   <Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field>
                 </div>
                 {appearance.logoTextEnabled && <div className="field-pair">
-                  <ColorField name={appearance.logoIcon ? 'Logo symbol color' : 'Logo text color'} color={appearance.logoColor} change={logoColor => setLook({ logoColor })}/>
+                  <ColorField name={socialLogo ? 'Logo icon color' : appearance.logoIcon ? 'Logo symbol color' : 'Logo text color'} color={appearance.logoColor} change={logoColor => setLook({ logoColor })}/>
                   <ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/>
                 </div>}
+                {socialLogo && <button type="button" className="link-button logo-reset-colors" onClick={() => selectSocialLogo(socialLogo)}><RotateCcw size={14}/> Reset brand colors</button>}
                 {appearance.logo && <div className={appearance.logoImageShape !== 'original' ? 'field-pair' : ''}>
                   <Field name="Image fit"><select value={appearance.logoImageFit} onChange={event => setLook({ logoImageFit: event.target.value as Appearance['logoImageFit'] })}><option value="contain">Fit inside</option><option value="cover">Fill shape</option></select></Field>
                   {appearance.logoImageShape !== 'original' && <ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/>}

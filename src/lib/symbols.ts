@@ -1,5 +1,18 @@
 import QRCode from 'qrcode';
+import {
+  siWhatsapp, siInstagram, siFacebook, siYoutube, siTiktok, siTelegram, siDiscord, siX,
+  siThreads, siReddit, siSnapchat, siPinterest, siTwitch, siBluesky, siSignal, siMastodon,
+} from 'simple-icons';
 
+export const socialLogoIcons = [
+  siWhatsapp, siInstagram, siFacebook, siYoutube, siTiktok, siTelegram, siDiscord, siX,
+  siThreads, siReddit, siSnapchat, siPinterest, siTwitch, siBluesky, siSignal, siMastodon,
+].map(icon => ({
+  id: 'social-' + icon.slug,
+  label: icon.title,
+  path: icon.path,
+  background: '#' + icon.hex,
+}));
 
 export const logoShapes = ['rounded', 'square', 'circle', 'diamond', 'hexagon', 'shield'] as const;
 export type LogoShape = typeof logoShapes[number];
@@ -89,7 +102,9 @@ function logoSilhouette(shape: LogoShape | 'original', attributes: string) {
 function qrLogo(options: Appearance, size: number, matrixSize: number, paper: string) {
   const uploaded = /^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(options.logo) && options.logo.length <= 1100000;
   const monogram = options.logoTextEnabled ? Array.from(options.logoText).slice(0, 3).join('').trim() : '';
-  const icon = options.logoTextEnabled ? logoIcons.find(item => item.id === options.logoIcon) : undefined;
+  const icon = options.logoTextEnabled
+    ? logoIcons.find(item => item.id === options.logoIcon) ?? socialLogoIcons.find(item => item.id === options.logoIcon)
+    : undefined;
   if (!uploaded && !monogram && !icon) return '';
 
   const width = matrixSize * clamp(options.logoSize, 8, 25) / 100;

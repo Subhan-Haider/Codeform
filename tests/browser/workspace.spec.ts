@@ -121,6 +121,48 @@ test('QR logo symbols and uploaded images support additional styling', async ({ 
   await expect(page.getByText('Scan verified')).toBeVisible();
 });
 
+test('social media QR logos can be customized, exported, and reopened', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByText('Customize', { exact: true }).click();
+  await page.getByRole('button', { name: 'Design logo' }).click();
+  await page.getByRole('button', { name: 'Social media' }).click();
+  const brands = page.getByRole('group', { name: 'Social media logos' });
+  await expect(brands.getByRole('button', { name: 'WhatsApp', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(brands.getByRole('button', { name: 'Instagram', exact: true })).toBeVisible();
+  await expect(brands.getByRole('button', { name: 'Facebook', exact: true })).toBeVisible();
+  await brands.getByRole('button', { name: 'YouTube', exact: true }).click();
+  await expect(page.getByLabel('Logo background')).toHaveValue('#ff0000');
+  await page.getByLabel('Logo background').fill('#4836bb');
+  await page.getByRole('button', { name: 'Reset brand colors' }).click();
+  await expect(page.getByLabel('Logo background')).toHaveValue('#ff0000');
+
+  await page.getByLabel('Logo background').fill('#4836bb');
+  await page.getByLabel('Logo icon color').fill('#f5d8ff');
+  await page.getByLabel('Logo shape').selectOption('circle');
+  await page.getByLabel('Logo size (%)').fill('16');
+  await expect(page.getByText('Scan verified')).toBeVisible();
+  await page.getByText('Export options', { exact: true }).click();
+  await page.getByRole('complementary', { name: 'Code preview' }).getByRole('combobox', { name: /Format/ }).selectOption('svg', { timeout: 5000 });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download QR Code' }).click(),
+  ]);
+  const svg = await readFile(await download.path(), 'utf8');
+  expect(svg).toContain('qr-logo-clip-circle');
+  expect(svg).toContain('fill="#4836bb"');
+  expect(svg).toContain('fill="#f5d8ff"');
+
+  await page.getByRole('button', { name: 'Save project' }).click();
+  await page.getByLabel('Project name').fill('YouTube QR');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save project' }).click();
+  await page.goto('/#projects');
+  await page.getByRole('button', { name: /YouTube QR/ }).click();
+  await page.getByText('Customize', { exact: true }).click();
+  await expect(brands.getByRole('button', { name: 'YouTube', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Logo icon color')).toHaveValue('#f5d8ff');
+});
+
 test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Customize', { exact: true }).click();
