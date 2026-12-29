@@ -1,5 +1,5 @@
 import { lazy, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Barcode, Check, Copy, FileUp, FolderOpen, Hash, LayoutTemplate, Plus, QrCode, Star, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Barcode, Check, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Star, Trash2 } from 'lucide-react';
 import { importRows, makeIdentifiers, utmLink, validateGtin } from './lib/batch.ts';
 import type { BatchRequest, BatchResponse } from './batch.worker.ts';
 import { barcodeFormats, checkDigit } from './lib/symbols.ts';
@@ -19,6 +19,7 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
   const [search, setSearch] = useState('');
   const [favorites, setFavorites] = useState(false);
   const [rename, setRename] = useState<Project>();
+  const [remove, setRemove] = useState<Project>();
   const [name, setName] = useState('');
   useEffect(() => {
     let active = true;
@@ -54,11 +55,15 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
               <button className="link-button" onClick={() => { setRename(item); setName(item.name); }}>Rename</button>
               <button className="icon-button" aria-label="Duplicate project" title="Duplicate project" onClick={() => void update(() => putProject(newProject(item.tool, item.data, item.name + ' copy')), 'Project duplicated.')}><Copy size={16}/></button>
               <button className="icon-button" aria-label="Export project" title="Export project" onClick={() => download(JSON.stringify({ version: 1, project: item }, null, 2), 'codeform-' + item.id + '.json', 'application/json')}><ArrowDownToLine size={16}/></button>
-              <button className="icon-button" title="Delete project" aria-label="Delete project" onClick={() => { if (window.confirm('Delete this project from this device?')) void update(() => deleteProject(item.id), 'Project deleted.'); }}><Trash2 size={16}/></button>
+              <button className="icon-button" title="Delete project" aria-label="Delete project" onClick={() => setRemove(item)}><Trash2 size={16}/></button>
             </div>
           </article>;
         })}</div>}
     </section>
+    {remove && <Dialog title="Delete project" close={() => setRemove(undefined)}>
+      <p className="dialog-copy">Delete “{remove.name}” from this device? This cannot be undone.</p>
+      <div className="dialog-actions"><button className="button" autoFocus onClick={() => setRemove(undefined)}>Cancel</button><button className="button danger-button" onClick={() => { void update(() => deleteProject(remove.id), 'Project deleted.'); setRemove(undefined); }}>Delete project</button></div>
+    </Dialog>}
     {rename && <Dialog title="Rename project" close={() => setRename(undefined)}><form onSubmit={event => {
       event.preventDefault();
       if (name.trim()) { void update(() => putProject({ ...rename, name: name.trim(), updated: Date.now() }), 'Project renamed.'); setRename(undefined); }
@@ -106,7 +111,7 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
   return <><PageHeading title="Custom Code Generator" description="Create identifiers, add campaign parameters, or check a GTIN."/>
     <div className="tool-grid">
       <section className="panel utility-panel">
-        <div className="row">{tabs.map(([id, label]) => <button className={'button' + (tool === id ? ' active' : '')} aria-pressed={tool === id} key={id} onClick={() => { setTool(id); setResult([]); setError(''); setValue(''); }}>{label}</button>)}</div>
+        <div className="segmented-control" aria-label="Custom code tools">{tabs.map(([id, label]) => <button className={'button' + (tool === id ? ' active' : '')} aria-pressed={tool === id} key={id} onClick={() => { setTool(id); setResult([]); setError(''); setValue(''); }}>{label}</button>)}</div>
         <form className="utility-form" onSubmit={event => { event.preventDefault(); generate(); }}>
           {tool === 'codes' ? <>
             <Field name="Pattern"><select value={mode} onChange={event => setMode(event.target.value)}><option value="sequence">Sequential numbers</option><option value="random">Random alphanumeric</option><option value="uuid">UUID v4</option></select></Field>
@@ -180,7 +185,7 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
       <section className="panel utility-panel"><h2>Batch output</h2>
         {running && <><progress value={progress} max={values.length}/><p role="status">Processed {progress} of {values.length} values</p></>}
         {result ? <><p><Check size={17} className="good"/> {result.count} SVG files · {result.issues.length} skipped</p><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
-          !running && <p className="muted">Your ZIP will include SVG images and a CSV report for duplicate or invalid rows.</p>}
+          !running && <div className="tool-dropzone"><Layers3 size={32}/><strong>Ready for your batch</strong><p>Your ZIP will include SVG images and a CSV report for duplicate or invalid rows.</p></div>}
       </section>
     </div>
   </>;

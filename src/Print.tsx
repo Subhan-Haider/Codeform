@@ -53,7 +53,7 @@ export default function Print({ image }: { image?: SymbolImage }) {
           <p className="muted">{image ? 'Using artwork sent from another Codeform tool.' : 'A sample QR code is loaded. Send your own artwork from a generator or the Design Studio.'} Choose actual size or 100% scale in the print dialog. Use your browser’s Save as PDF option for a PDF sheet.</p>
           {!pages && <p className="error-line" role="alert">The label does not fit the selected paper and margins.</p>}
         </section>
-        <section className="panel utility-panel"><div className="spread"><h2>Sheet preview</h2><span className="muted small">{pages} {pages === 1 ? 'sheet' : 'sheets'}</span></div><div className="print-preview">{pages > 0 ? sheet(0, true) : <p className="muted">Adjust the label size to preview a sheet.</p>}</div><p className="small muted">{cols} columns × {rows} rows · {paperWidth} × {paperHeight} mm</p></section>
+        <section className="panel utility-panel live-output"><div className="spread"><h2>Sheet preview</h2><span className="muted small">{pages} {pages === 1 ? 'sheet' : 'sheets'}</span></div><div className="print-preview">{pages > 0 ? sheet(0, true) : <p className="muted">Adjust the label size to preview a sheet.</p>}</div><p className="small muted">{cols} columns × {rows} rows · {paperWidth} × {paperHeight} mm</p></section>
       </div>
     </div>
     <style>{'@page { size: ' + paperWidth + 'mm ' + paperHeight + 'mm; margin: 0; }'}</style>

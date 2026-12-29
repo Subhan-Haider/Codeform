@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Bookmark, ChevronDown, Circle, CircleAlert, CircleCheck, Expand, FileImage, ImagePlus, Link2, LockKeyhole, QrCode, RotateCcw, ScanLine, Settings2, Square } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Bookmark, ChevronDown, Circle, CircleAlert, CircleCheck, Expand, FileImage, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Square, Text, UserRound, Wifi } from 'lucide-react';
 import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
@@ -14,6 +14,14 @@ type QrDraft = { type: string; fields: Fields; appearance: Appearance };
 type BarcodeDraft = { format: string; value: string; options: BarcodeOptions };
 const baseQr: QrDraft = { type: 'url', fields: { value: defaultPayload }, appearance: defaultAppearance };
 const baseBarcode: BarcodeDraft = { format: 'Code 128', value: 'CODEFORM-001', options: defaultBarcode };
+const commonQrTypes = [
+  { id: 'url', label: 'Website', icon: Link2 },
+  { id: 'text', label: 'Text', icon: Text },
+  { id: 'wifi', label: 'Wi-Fi', icon: Wifi },
+  { id: 'email', label: 'Email', icon: Mail },
+  { id: 'sms', label: 'SMS', icon: MessageSquare },
+  { id: 'vcard', label: 'Contact', icon: UserRound },
+];
 const patterns = [
   { value: 'square', label: 'Square', icon: Square },
   { value: 'rounded', label: 'Rounded', icon: Square },
@@ -125,8 +133,12 @@ export default function Generator({ mode, project, notify, print, onSave }: {
       <button className="button generator-save" aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button>
     </PageHeading>
     <div className="panel generator-grid">
-      <div className="generator-inputs">
+      <div className="generator-content">
+        <div className="section-heading"><h2>{isQr ? 'Content' : 'Barcode data'}</h2><p>{isQr ? 'Choose what happens when your code is scanned.' : 'Choose a format and enter the value to encode.'}</p></div>
         <section aria-label={isQr ? 'QR content' : 'Barcode data'}>
+          {isQr && <div className="type-shortcuts" role="group" aria-label="Popular QR formats">
+            {commonQrTypes.map(({id, label, icon: Icon}) => <button className={type.id === id ? 'selected' : ''} key={id} aria-pressed={type.id === id} onClick={() => selectType(id)}><Icon size={19}/><span>{label}</span></button>)}
+          </div>}
           {isQr ? <>
             <div className="content-fields">
               <Field name="Content type"><select value={type.id} onChange={event => selectType(event.target.value)}>
@@ -156,11 +168,34 @@ export default function Generator({ mode, project, notify, print, onSave }: {
           </div>}
           {styled.error && <p className="error-line" role="status"><CircleAlert size={16}/> {styled.error}</p>}
         </section>
+      </div>
 
-        <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}>
-          <ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}
-        </button>
+      <aside className="preview-panel" aria-label="Code preview">
+        <div className="preview-inner">
+          <div className="preview-heading"><h2>Live preview</h2><button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button></div>
+          <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
+            <div className="symbol-frame">
+              <div className={'symbol-paper' + (colors.transparent ? ' checker' : '')}>
+                {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty"><QrCode size={35}/> <span>Waiting for valid data</span></div>}
+              </div>
+            </div>
+          </div>
+          <div className="preview-status" aria-live="polite">
+            {image && verified === true ? <><CircleCheck size={16} className="good"/><strong>Scan verified</strong></> :
+              image && verified === false ? <><CircleAlert size={17} className="warn"/><span>Software could not verify this code.</span></> :
+                <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : 'Enter valid data to test readability.'}</span></>}
+          </div>
+          {caution && <div className="preview-warning"><CircleAlert size={15}/>{caution}</div>}
+          <div className="preview-export">
+            <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}>
+              <ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}
+            </button>
+            <span className="export-summary">{exportFormat.toUpperCase()}{exportFormat !== 'svg' ? ' · ' + resolution + ' px' : ' · Vector'}</span>
+          </div>
+        </div>
+      </aside>
 
+      <div className="generator-options">
         <details className="generator-disclosure">
           <summary><Settings2 size={17}/><span>Customize</span><ChevronDown size={16}/></summary>
           <div className="disclosure-body appearance-panel">
@@ -220,23 +255,6 @@ export default function Generator({ mode, project, notify, print, onSave }: {
           </div>
         </details>
       </div>
-
-      <aside className="preview-panel" aria-label="Code preview">
-        <div className="preview-heading"><h2>Preview</h2><button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button></div>
-        <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
-          <div className="symbol-frame">
-            <div className={'symbol-paper' + (colors.transparent ? ' checker' : '')}>
-              {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty"><QrCode size={35}/> <span>Waiting for valid data</span></div>}
-            </div>
-          </div>
-        </div>
-        <div className="preview-status" aria-live="polite">
-          {image && verified === true ? <><CircleCheck size={16} className="good"/><strong>Scan verified</strong></> :
-            image && verified === false ? <><CircleAlert size={17} className="warn"/><span>Software could not verify this code.</span></> :
-              <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : 'Enter valid data to test readability.'}</span></>}
-        </div>
-        {caution && <div className="preview-warning"><CircleAlert size={15}/>{caution}</div>}
-      </aside>
     </div>
     <div className="privacy-note"><LockKeyhole size={14}/> Codes are generated on your device.</div>
     {save && <Dialog title="Save project" close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus value={name} required maxLength={100} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" disabled={saving} onClick={() => showSave(false)}>Cancel</button><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}

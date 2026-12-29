@@ -164,7 +164,7 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
               <rect width="100%" height="100%" fill={design.background}/>
               {design.elements.filter(item => !item.hidden).map(item => <g key={item.id} transform={'translate(' + item.x + ' ' + item.y + ') rotate(' + item.rotation + ' ' + item.w / 2 + ' ' + item.h / 2 + ')'}>
                 <g style={{ cursor: item.locked ? 'default' : 'move' }} onPointerDown={event => start(event, item)}><rect width={item.w} height={item.h} fill="transparent"/><g dangerouslySetInnerHTML={{ __html: drawing(item) }}/></g>
-                {selected === item.id && <><rect width={item.w} height={item.h} fill="none" stroke="#5143df" strokeWidth="1.4" strokeDasharray={item.locked ? '4 2' : undefined} pointerEvents="none"/>{!item.locked && <rect x={item.w - 4} y={item.h - 4} width="8" height="8" fill="#ffffff" stroke="#5143df" cursor="nwse-resize" onPointerDown={event => start(event, item, true)}/>}</>}
+                {selected === item.id && <><rect width={item.w} height={item.h} fill="none" stroke="var(--accent)" strokeWidth="1.4" strokeDasharray={item.locked ? '4 2' : undefined} pointerEvents="none"/>{!item.locked && <rect x={item.w - 4} y={item.h - 4} width="8" height="8" fill="#ffffff" stroke="var(--accent)" cursor="nwse-resize" onPointerDown={event => start(event, item, true)}/>}</>}
               </g>)}
             </svg>
             {!design.elements.length && <button className="button canvas-empty" onClick={() => add('Text')}><Plus size={18}/> Add your first element</button>}

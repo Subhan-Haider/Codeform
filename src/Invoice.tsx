@@ -55,7 +55,7 @@ export default function Invoice({ notify }: { notify: Notice }) {
             }}/></label>
           </div>
         </section>
-        <section className="panel utility-panel"><h2>Invoice preview</h2>{preview()}</section>
+        <section className="panel utility-panel live-output"><h2>Invoice preview</h2>{preview()}</section>
       </div>
     </div>
     <style>{'@page { size: A4; margin: 14mm; }'}</style>
