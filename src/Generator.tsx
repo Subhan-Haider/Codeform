@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Text, UserRound, Wifi } from 'lucide-react';
-import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
+import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode, logoIcons, logoShapes } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
 import type { Fields } from './lib/payload.ts';
@@ -275,7 +275,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               <label className="check-row"><input type="checkbox" checked={bar.options.text} onChange={event => setBarLook({ text: event.target.checked })}/> Human-readable text where supported</label>
             </>}
             {isQr && <section className="qr-logo-editor" aria-label="QR logo">
-              <div className="spread"><h3>Logo</h3>{(appearance.logo || appearance.logoTextEnabled) && <button className="link-button subdued" disabled={preparingLogo} onClick={() => setLook({ logo: '', logoTextEnabled: false, logoText: '' })}>Remove logo</button>}</div>
+              <div className="spread"><h3>Logo</h3>{(appearance.logo || appearance.logoTextEnabled) && <button className="link-button subdued" disabled={preparingLogo} onClick={() => setLook({ logo: '', logoTextEnabled: false, logoText: '', logoIcon: '' })}>Remove logo</button>}</div>
               <div className="qr-logo-actions">
                 <button className="button" disabled={preparingLogo} aria-pressed={appearance.logoTextEnabled} onClick={() => setLook({ logo: '', logoTextEnabled: true, logoText: appearance.logoText || 'A', correction: 'H' })}><Text size={16}/> Design logo</button>
                 <label className="button file-button" aria-busy={preparingLogo}><ImagePlus size={17}/> {preparingLogo ? 'Preparing logo…' : 'Upload logo'}<input type="file" aria-label="Upload logo" disabled={preparingLogo} accept={rasterImageAccept} onChange={async event => {
@@ -283,18 +283,52 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                   event.currentTarget.value = '';
                   if (!file) return;
                   setPreparingLogo(true);
-                  try { setLook({ logo: await rasterFile(file), logoTextEnabled: false, logoText: '', correction: 'H' }); } catch (error) { notify(errorText(error), true); }
+                  try { setLook({ logo: await rasterFile(file), logoTextEnabled: false, logoText: '', logoIcon: '', correction: 'H' }); } catch (error) { notify(errorText(error), true); }
                   finally { setPreparingLogo(false); }
                 }}/></label>
               </div>
               {appearance.logoTextEnabled && <>
-                <div className="field-pair">
-                  <Field name="Logo initials"><input maxLength={3} value={appearance.logoText} placeholder="ABC" onChange={event => setLook({ logoText: event.target.value })}/></Field>
-                  <Field name="Logo shape"><select value={appearance.logoShape} onChange={event => setLook({ logoShape: event.target.value as Appearance['logoShape'] })}><option value="rounded">Rounded</option><option value="square">Square</option><option value="circle">Circle</option></select></Field>
+                <div className="logo-mode-switch" role="group" aria-label="Logo type">
+                  <button type="button" aria-pressed={!appearance.logoIcon} onClick={() => setLook({ logoIcon: '', logoText: appearance.logoText || 'A' })}>Initials</button>
+                  <button type="button" aria-pressed={Boolean(appearance.logoIcon)} onClick={() => setLook({ logoIcon: appearance.logoIcon || 'star' })}>Symbol</button>
                 </div>
-                <div className="field-pair"><ColorField name="Logo text color" color={appearance.logoColor} change={logoColor => setLook({ logoColor })}/><ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/></div>
+                {appearance.logoIcon ? <div className="logo-icon-grid" role="group" aria-label="Logo symbols">
+                  {logoIcons.map(icon => <button type="button" key={icon.id} aria-label={icon.label + ' symbol'} title={icon.label} aria-pressed={appearance.logoIcon === icon.id} onClick={() => setLook({ logoIcon: icon.id })}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden><path d={icon.path} fill="currentColor" fillRule="evenodd"/></svg>
+                  </button>)}
+                </div> : <Field name="Logo initials"><input maxLength={3} value={appearance.logoText} placeholder="ABC" onChange={event => setLook({ logoText: event.target.value })}/></Field>}
               </>}
-              {(appearance.logo || appearance.logoTextEnabled) && <Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field>}
+              {(appearance.logo || appearance.logoTextEnabled) && <>
+                <div className="field-pair">
+                  <Field name="Logo shape"><select value={appearance.logo ? appearance.logoImageShape : appearance.logoShape} onChange={event => appearance.logo ? setLook({ logoImageShape: event.target.value as Appearance['logoImageShape'] }) : setLook({ logoShape: event.target.value as Appearance['logoShape'] })}>
+                    {appearance.logo && <option value="original">Original image</option>}
+                    {logoShapes.map(shape => <option value={shape} key={shape}>{shape[0].toUpperCase() + shape.slice(1)}</option>)}
+                  </select></Field>
+                  <Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field>
+                </div>
+                {appearance.logoTextEnabled && <div className="field-pair">
+                  <ColorField name={appearance.logoIcon ? 'Logo symbol color' : 'Logo text color'} color={appearance.logoColor} change={logoColor => setLook({ logoColor })}/>
+                  <ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/>
+                </div>}
+                {appearance.logo && <div className={appearance.logoImageShape !== 'original' ? 'field-pair' : ''}>
+                  <Field name="Image fit"><select value={appearance.logoImageFit} onChange={event => setLook({ logoImageFit: event.target.value as Appearance['logoImageFit'] })}><option value="contain">Fit inside</option><option value="cover">Fill shape</option></select></Field>
+                  {appearance.logoImageShape !== 'original' && <ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/>}
+                </div>}
+                <details className="logo-details">
+                  <summary>More logo options <ChevronDown size={14}/></summary>
+                  <div className="detail-fields">
+                    {appearance.logoTextEnabled && !appearance.logoIcon && <div className="field-pair">
+                      <Field name="Logo font"><select value={appearance.logoTypeface} onChange={event => setLook({ logoTypeface: event.target.value as Appearance['logoTypeface'] })}><option value="sans-serif">Modern</option><option value="serif">Classic</option><option value="monospace">Monospace</option></select></Field>
+                      <Field name="Logo weight"><select value={appearance.logoWeight} onChange={event => setLook({ logoWeight: event.target.value as Appearance['logoWeight'] })}><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option><option value="900">Heavy</option></select></Field>
+                    </div>}
+                    <div className="field-pair">
+                      <Field name="Logo inset (%)"><input type="number" min="0" max="24" value={appearance.logoPadding} onChange={event => setLook({ logoPadding: Number(event.target.value) })}/></Field>
+                      <Field name="Logo border (%)"><input type="number" min="0" max="8" value={appearance.logoBorder} onChange={event => setLook({ logoBorder: Number(event.target.value) })}/></Field>
+                    </div>
+                    {appearance.logoBorder > 0 && <ColorField name="Logo border color" color={appearance.logoBorderColor} change={logoBorderColor => setLook({ logoBorderColor })}/>}
+                  </div>
+                </details>
+              </>}
               <p className="small muted">Uploaded images are optimized automatically.</p>
             </section>}
             <details className="advanced">

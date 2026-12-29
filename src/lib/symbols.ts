@@ -1,12 +1,33 @@
 import QRCode from 'qrcode';
 
 
+export const logoShapes = ['rounded', 'square', 'circle', 'diamond', 'hexagon', 'shield'] as const;
+export type LogoShape = typeof logoShapes[number];
+
+export const logoIcons = [
+  { id: 'star', label: 'Star', path: 'M12 2 15 9l7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z' },
+  { id: 'heart', label: 'Heart', path: 'M12 21 4 13C-1 7 6 1 12 7c6-6 13 0 8 6Z' },
+  { id: 'bolt', label: 'Lightning', path: 'm13 2-9 12h7l-1 8 10-13h-7Z' },
+  { id: 'check', label: 'Check', path: 'm3 12 5 5L21 4l2 3L8 22 1 15Z' },
+  { id: 'mail', label: 'Email', path: 'M2 5h20v14H2Zm2 2v2l8 6 8-6V7l-8 6Z' },
+  { id: 'wifi', label: 'Wi-Fi', path: 'M1 8a18 18 0 0 1 22 0l-2 3a14 14 0 0 0-18 0Zm5 5a10 10 0 0 1 12 0l-2 3a6 6 0 0 0-8 0Zm6 4a2.5 2.5 0 1 1 0 5 2.5 2.5 0 1 1 0-5Z' },
+  { id: 'pin', label: 'Location', path: 'M12 1a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8Zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z' },
+  { id: 'play', label: 'Play', path: 'M6 2 22 12 6 22Z' },
+  { id: 'camera', label: 'Camera', path: 'M3 6h5l2-3h4l2 3h5a2 2 0 0 1 2 2v12H1V8a2 2 0 0 1 2-2Zm9 3a5 5 0 1 0 0 10 5 5 0 1 0 0-10Z' },
+  { id: 'shop', label: 'Shop', path: 'M4 8h16l2 14H2Zm4 0V6a4 4 0 1 1 8 0v2h-2V6a2 2 0 1 0-4 0v2Z' },
+  { id: 'leaf', label: 'Leaf', path: 'M22 2C9 1 2 7 3 16l-2 5 2 1 3-5C15 21 23 13 22 2ZM6 16l9-8 1 1-9 9Z' },
+  { id: 'spark', label: 'Sparkle', path: 'M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9Z' },
+] as const;
+
 export type Appearance = {
   ink: string; paper: string; transparent: boolean; dots: 'square' | 'rounded' | 'circle';
   margin: number; correction: 'L' | 'M' | 'Q' | 'H'; version: number;
   fill: 'solid' | 'linear' | 'radial'; secondary: string; angle: number;
   finder: string; frame: string; logo: string; logoSize: number;
-  logoTextEnabled: boolean; logoText: string; logoColor: string; logoBackground: string; logoShape: 'rounded' | 'square' | 'circle';
+  logoTextEnabled: boolean; logoText: string; logoColor: string; logoBackground: string; logoShape: LogoShape;
+  logoIcon: string; logoTypeface: 'sans-serif' | 'serif' | 'monospace'; logoWeight: '400' | '600' | '700' | '900';
+  logoImageShape: LogoShape | 'original'; logoImageFit: 'contain' | 'cover';
+  logoPadding: number; logoBorder: number; logoBorderColor: string;
 };
 export type BarcodeOptions = {
   ink: string; paper: string; transparent: boolean; height: number; scale: number;
@@ -16,6 +37,8 @@ export type SymbolImage = { svg: string; width: number; height: number; payload:
 export const defaultAppearance: Appearance = {
   ink: '#191936', paper: '#ffffff', transparent: false, dots: 'square', margin: 4, correction: 'M',
   version: 0, fill: 'solid', secondary: '#5546ea', angle: 45, finder: '', frame: '', logo: '', logoSize: 18, logoTextEnabled: false, logoText: '', logoColor: '#ffffff', logoBackground: '#191936', logoShape: 'rounded',
+  logoIcon: '', logoTypeface: 'sans-serif', logoWeight: '700', logoImageShape: 'original', logoImageFit: 'contain',
+  logoPadding: 0, logoBorder: 0, logoBorderColor: '#ffffff',
 };
 export const defaultBarcode: BarcodeOptions = {
   ink: '#191936', paper: '#ffffff', transparent: false, height: 20, scale: 2, margin: 12, text: true, rotate: 'N',
@@ -55,6 +78,51 @@ export function qrMatrix(payload: string, options = defaultAppearance) {
   }).modules;
 }
 
+function logoSilhouette(shape: LogoShape | 'original', attributes: string) {
+  if (shape === 'diamond') return '<path d="M50 2 98 50 50 98 2 50Z" ' + attributes + '/>';
+  if (shape === 'hexagon') return '<path d="M25 5h50l25 45-25 45H25L0 50Z" ' + attributes + '/>';
+  if (shape === 'shield') return '<path d="M50 2 95 16v33Q95 81 50 98 5 81 5 49V16Z" ' + attributes + '/>';
+  const radius = shape === 'circle' ? 50 : shape === 'rounded' ? 23 : 0;
+  return '<rect width="100" height="100" rx="' + radius + '" ' + attributes + '/>';
+}
+
+function qrLogo(options: Appearance, size: number, matrixSize: number, paper: string) {
+  const uploaded = /^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(options.logo) && options.logo.length <= 1100000;
+  const monogram = options.logoTextEnabled ? Array.from(options.logoText).slice(0, 3).join('').trim() : '';
+  const icon = options.logoTextEnabled ? logoIcons.find(item => item.id === options.logoIcon) : undefined;
+  if (!uploaded && !monogram && !icon) return '';
+
+  const width = matrixSize * clamp(options.logoSize, 8, 25) / 100;
+  const position = (size - width) / 2;
+  const backing = '<rect x="' + (position - .55) + '" y="' + (position - .55) + '" width="' + (width + 1.1) + '" height="' + (width + 1.1) + '" rx=".65" fill="' + paper + '"/>';
+  const shape = uploaded ? options.logoImageShape : options.logoShape;
+  const padding = clamp(options.logoPadding, 0, 24);
+  const contentSize = 100 - 2 * padding;
+  const foreground = symbolColor(options.logoColor);
+  const background = shape === 'original' ? paper : symbolColor(options.logoBackground);
+  const border = clamp(options.logoBorder, 0, 8);
+  const borderColor = symbolColor(options.logoBorderColor);
+  const clipId = 'qr-logo-clip-' + (logoShapes.some(item => item === shape) ? shape : 'original');
+  const silhouette = logoSilhouette(shape, 'fill="' + background + '"');
+  const clip = '<defs><clipPath id="' + clipId + '">' + logoSilhouette(shape, '') + '</clipPath></defs>';
+  const outline = border ? logoSilhouette(shape, 'fill="none" stroke="' + borderColor + '" stroke-width="' + border * 2 + '" stroke-linejoin="round"') : '';
+  let artwork: string;
+  if (uploaded) {
+    const fit = options.logoImageFit === 'cover' ? 'slice' : 'meet';
+    artwork = '<image x="' + padding + '" y="' + padding + '" width="' + contentSize + '" height="' + contentSize + '" preserveAspectRatio="xMidYMid ' + fit + '" href="' + options.logo + '"/>';
+  } else if (icon) {
+    const iconSize = contentSize * .62;
+    artwork = '<svg x="' + (100 - iconSize) / 2 + '" y="' + (100 - iconSize) / 2 + '" width="' + iconSize + '" height="' + iconSize + '" viewBox="0 0 24 24"><path d="' + icon.path + '" fill="' + foreground + '" fill-rule="evenodd"/></svg>';
+  } else {
+    const fontSize = contentSize * (monogram.length === 1 ? .62 : monogram.length === 2 ? .42 : .29);
+    const font = ['sans-serif', 'serif', 'monospace'].includes(options.logoTypeface) ? options.logoTypeface : 'sans-serif';
+    const weight = ['400', '600', '700', '900'].includes(options.logoWeight) ? options.logoWeight : '700';
+    artwork = '<text x="50" y="' + (50 + fontSize * .34) + '" text-anchor="middle" font-family="' + font + '" font-weight="' + weight + '" font-size="' + fontSize + '" fill="' + foreground + '">' + escapeXml(monogram) + '</text>';
+  }
+  return backing + '<svg x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" viewBox="0 0 100 100">' +
+    clip + silhouette + '<g clip-path="url(#' + clipId + ')">' + artwork + outline + '</g></svg>';
+}
+
 export function buildQr(payload: string, options = defaultAppearance): SymbolImage {
   const matrix = qrMatrix(payload, options);
   const margin = Math.round(clamp(options.margin, 0, 16));
@@ -84,22 +152,7 @@ export function buildQr(payload: string, options = defaultAppearance): SymbolIma
     }
   }
   const background = options.transparent ? '' : '<rect width="' + size + '" height="' + height + '" fill="' + paper + '"/>';
-  let logo = '';
-  const uploadedLogo = /^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(options.logo) && options.logo.length <= 1100000;
-  const monogram = options.logoTextEnabled ? Array.from(options.logoText).slice(0, 3).join('').trim() : '';
-  if (uploadedLogo || monogram) {
-    const width = matrix.size * clamp(options.logoSize, 8, 25) / 100;
-    const position = (size - width) / 2;
-    const backing = '<rect x="' + (position - 0.55) + '" y="' + (position - 0.55) + '" width="' + (width + 1.1) + '" height="' + (width + 1.1) + '" rx=".65" fill="' + paper + '"/>';
-    if (uploadedLogo) {
-      logo = backing + '<image x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" href="' + options.logo + '"/>';
-    } else {
-      const radius = options.logoShape === 'circle' ? width / 2 : options.logoShape === 'square' ? 0 : width * .23;
-      const fontSize = width * (monogram.length === 1 ? .62 : monogram.length === 2 ? .42 : .29);
-      logo = backing + '<rect x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" rx="' + radius + '" fill="' + symbolColor(options.logoBackground) + '"/>' +
-        '<text x="' + size / 2 + '" y="' + (size / 2 + fontSize * .34) + '" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="' + fontSize + '" fill="' + symbolColor(options.logoColor) + '">' + escapeXml(monogram) + '</text>';
-    }
-  }
+  const logo = qrLogo(options, size, matrix.size, paper);
   const footer = frame ? '<rect y="' + size + '" width="' + size + '" height="7" fill="' + ink + '"/><text x="' + size / 2 + '" y="' + (size + 4.65) + '" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="' + Math.min(2.8, size / (frame.length * 0.66)) + '" fill="' + paper + '">' + escapeXml(frame) + '</text>' : '';
   return {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + height + '" viewBox="0 0 ' + size + ' ' + height + '">' +

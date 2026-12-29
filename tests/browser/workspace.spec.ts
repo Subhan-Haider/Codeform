@@ -81,6 +81,46 @@ test('QR logo designer creates a customizable, scannable logo', async ({ page })
   await expect(page.getByLabel('Logo initials')).toHaveCount(0);
 });
 
+test('QR logo symbols and uploaded images support additional styling', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Customize', { exact: true }).click();
+  await page.getByRole('button', { name: 'Design logo' }).click();
+  await page.getByRole('button', { name: 'Symbol', exact: true }).click();
+  await page.getByRole('button', { name: 'Heart symbol' }).click();
+  await page.getByLabel('Logo shape').selectOption('hexagon');
+  await page.getByLabel('Logo symbol color').fill('#f9a8d4');
+  await page.getByText('More logo options', { exact: true }).click();
+  await page.getByLabel('Logo inset (%)').fill('10');
+  await page.getByLabel('Logo border (%)').fill('3');
+  await page.getByLabel('Logo border color').fill('#111111');
+  await expect(page.getByText('Scan verified')).toBeVisible();
+  const preview = page.getByAltText('Generated QR code');
+  const svg = decodeURIComponent((await preview.getAttribute('src'))!);
+  expect(svg).toContain('qr-logo-clip-hexagon');
+  expect(svg).toContain('fill="#f9a8d4"');
+  expect(svg).toContain('stroke="#111111"');
+
+  await page.getByRole('button', { name: 'Initials', exact: true }).click();
+  await page.getByLabel('Logo initials').fill('CF');
+  await page.getByLabel('Logo font').selectOption('serif');
+  await page.getByLabel('Logo weight').selectOption('900');
+  const text = decodeURIComponent((await preview.getAttribute('src'))!);
+  expect(text).toContain('font-family="serif" font-weight="900"');
+
+  await page.getByLabel('Upload logo').setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: await readFile('public/codeform-512.png'),
+  });
+  await expect(page.getByLabel('Image fit')).toBeVisible();
+  await page.getByLabel('Logo shape').selectOption('circle');
+  await page.getByLabel('Image fit').selectOption('cover');
+  const image = decodeURIComponent((await preview.getAttribute('src'))!);
+  expect(image).toContain('qr-logo-clip-circle');
+  expect(image).toContain('preserveAspectRatio="xMidYMid slice"');
+  await expect(page.getByText('Scan verified')).toBeVisible();
+});
+
 test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Customize', { exact: true }).click();

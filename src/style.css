@@ -485,3 +485,15 @@ summary::-webkit-details-marker { display: none; }
 .qr-logo-editor h3 { font-size: 14px; font-weight: 650; margin: 0; }
 .qr-logo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .qr-logo-actions .button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
+.logo-mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border: 1px solid var(--border); border-radius: var(--control-radius); padding: 3px; background: var(--nav); }
+.logo-mode-switch button { border: 0; padding: 8px; background: transparent; color: var(--muted); border-radius: 5px; font-size: 13px; font-weight: 650; }
+.logo-mode-switch button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.logo-icon-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.logo-icon-grid button { display: grid; place-items: center; min-height: 36px; padding: 5px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); }
+.logo-icon-grid button:hover, .logo-icon-grid button[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.logo-details { border-top: 1px solid var(--border); }
+.logo-details summary { justify-content: space-between; min-height: 36px; color: var(--muted); font-size: 13px; }
+.logo-details:not([open]) summary > svg:last-child { transform: none; }
+.logo-details[open] summary > svg:last-child { transform: rotate(180deg); }
+@media (max-width: 480px) { .logo-icon-grid button { min-height: 44px; } }
