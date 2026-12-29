@@ -52,8 +52,8 @@ export default function Print({ image }: { image?: SymbolImage }) {
   return <>
     <div className="print-interface">
       <PageHeading title="Printing Center" description="Arrange your artwork on a sheet using physical dimensions."/>
-      <div className="panel tool-grid tool-workspace">
-        <section className="utility-panel tool-input">
+      <div className="tool-workspace">
+        <section className="panel utility-panel tool-input">
           <h2>Sheet setup</h2>
           <div className="field-pair"><Field name="Paper stock"><select value={stock} onChange={event => setStock(event.target.value as keyof typeof stocks)}>{Object.keys(stocks).map(key => <option key={key}>{key}</option>)}</select></Field><Field name="Orientation"><select value={orientation} onChange={event => setOrientation(event.target.value)}><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></Field></div>
           {stock === 'Custom' && <div className="field-pair"><Field name="Paper width (mm)"><input type="number" min="25" max="600" value={customWidth} onChange={event => setCustomWidth(Number(event.target.value))}/></Field><Field name="Paper height (mm)"><input type="number" min="25" max="600" value={customHeight} onChange={event => setCustomHeight(Number(event.target.value))}/></Field></div>}
@@ -65,7 +65,7 @@ export default function Print({ image }: { image?: SymbolImage }) {
           <p className="print-note muted">{image ? 'Using artwork sent from another Codeform tool.' : 'A sample QR code is loaded. Send your own artwork from a generator or the Design Studio.'}</p>
           {!pages && <Message>The label does not fit the selected paper and margins.</Message>}
         </section>
-        <section className="utility-panel tool-output"><div className="output-inner">
+        <section className="panel utility-panel tool-output"><div className="output-inner">
           <div className="spread"><h2>Sheet preview</h2><span className="collection-count">{pages} {pages === 1 ? 'sheet' : 'sheets'}</span></div>
           <div className="print-preview" ref={previewArea}>{pages > 0 ? sheet(0, true) : <p className="muted">Adjust the label size to preview a sheet.</p>}</div>
           <dl className="sheet-summary"><div><dt>Paper</dt><dd>{paperWidth} × {paperHeight} mm</dd></div><div><dt>Grid</dt><dd>{cols} × {rows}</dd></div><div><dt>Copies</dt><dd>{total}</dd></div></dl>

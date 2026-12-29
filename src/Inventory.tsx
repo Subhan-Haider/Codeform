@@ -61,8 +61,12 @@ export default function Inventory({ notify, openProject }: { notify: Notice; ope
 
   return <>
     <PageHeading title="Inventory" description="Track products, stock changes and locations on this device."><button className="button primary" onClick={() => edit(empty, true)}><Plus size={17}/> Add product</button></PageHeading>
+    <dl className="inventory-summary">
+      <div className="panel"><dt>Products</dt><dd>{loaded ? items.length : '—'}</dd></div>
+      <div className="panel"><dt>In stock</dt><dd>{loaded ? items.filter(item => item.quantity > 0).length : '—'}</dd></div>
+      <div className="panel"><dt>Low stock</dt><dd className="inventory-warning">{loaded ? items.filter(item => item.quantity <= item.minimum).length : '—'}</dd></div>
+    </dl>
     <section className="panel utility-panel collection-panel">
-      <div className="inventory-summary"><div><span>Products</span><strong>{loaded ? items.length : '—'}</strong></div><div><span>In stock</span><strong>{loaded ? items.filter(item => item.quantity > 0).length : '—'}</strong></div><div><span>Low stock</span><strong className="inventory-warning">{loaded ? items.filter(item => item.quantity <= item.minimum).length : '—'}</strong></div></div>
       <div className="spread collection-heading"><h2>Products</h2><span className="collection-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span></div>
       <div className="spread project-filters"><Field name="Search inventory"><span className="input-icon"><Search size={16}/><input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Product name, SKU or barcode"/></span></Field>
         <div className="row"><label className="check-row"><input type="checkbox" checked={lowOnly} onChange={event => setLowOnly(event.target.checked)}/> Low stock only</label><button className="button" disabled={!items.length} onClick={() => download([

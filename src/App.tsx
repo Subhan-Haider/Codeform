@@ -156,8 +156,8 @@ export default function App() {
           {page === 'qr' || page === 'barcode' ? <Generator key={page + editingKey} mode={page} project={project?.tool === page ? project : undefined} notify={notify} print={handlePrint} onSave={setProject}/> :
             page === 'tools' ? <>
               <PageHeading title="All tools" description="Find tools for codes, design, printing and business."/>
-              <div className="panel tool-directory">
-                {sections.map(({ name, items }) => <section className={'directory-group directory-' + name.toLowerCase()} key={name}>
+              <div className="tool-directory">
+                {sections.map(({ name, items }) => <section className={'panel directory-group directory-' + name.toLowerCase()} key={name}>
                   <h2>{name}</h2>
                   {items.map(({ id, label, description, icon: Icon }) => <a key={id} href={'#' + id} aria-label={label} onClick={event => { event.preventDefault(); navigate(id); }}><span className="directory-icon"><Icon size={19}/></span><span className="directory-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={16}/></a>)}
                 </section>)}

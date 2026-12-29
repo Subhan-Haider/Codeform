@@ -113,8 +113,8 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
     } catch (error) { setResult([]); setError(errorText(error)); }
   }
   return <><PageHeading title="Custom Code Generator" description="Create identifiers, add campaign parameters, or check a GTIN."/>
-    <div className="panel tool-grid tool-workspace">
-      <section className="utility-panel tool-input">
+    <div className="tool-workspace">
+      <section className="panel utility-panel tool-input">
         <h2>Generator settings</h2>
         <div className="segmented-control" aria-label="Custom code tools">{tabs.map(([id, label]) => <button className={'button' + (tool === id ? ' active' : '')} aria-pressed={tool === id} key={id} onClick={() => { setTool(id); setResult([]); setError(''); setValue(''); }}>{label}</button>)}</div>
         <form className="utility-form" onSubmit={event => { event.preventDefault(); generate(); }}>
@@ -129,7 +129,7 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
         </form>
         {error && <Message>{error}</Message>}
       </section>
-      <section className="utility-panel tool-output"><div className="output-inner"><div className="spread"><h2>Results</h2><span className="small muted">{result.length ? result.length + ' generated' : ''}</span></div>
+      <section className="panel utility-panel tool-output"><div className="output-inner"><div className="spread"><h2>Results</h2>{result.length > 0 && <span className="collection-count">{result.length} generated</span>}</div>
         {result.length ? <><pre className="results-box">{result.join('\n')}</pre><div className="row"><button className="button" onClick={() => void navigator.clipboard.writeText(result.join('\n')).then(() => notify('Copied.'), error => notify(errorText(error), true))}><Copy size={16}/> Copy</button><button className="button" onClick={() => download(result.join('\n'), 'codeform-results.txt')}><ArrowDownToLine size={16}/> Download TXT</button></div></> : <EmptyState icon={Hash} title="Ready to generate" description="Generated values will appear here."/>}
       </div></section>
     </div>
@@ -170,8 +170,8 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
     instance.postMessage({ values, type, format, name } satisfies BatchRequest);
   }
   return <><PageHeading title="Bulk Generator" description="Generate up to 1,000 codes from one list and download them together."/>
-    <div className="panel tool-grid tool-workspace">
-      <section className="utility-panel tool-input"><div className="spread"><h2>Batch data</h2><span className="collection-count" aria-live="polite">{values.length} values</span></div>
+    <div className="tool-workspace">
+      <section className="panel utility-panel tool-input"><div className="spread"><h2>Batch data</h2><span className="collection-count" aria-live="polite">{values.length} values</span></div>
         <label className="button file-button batch-import"><FileUp size={19}/> Import CSV, JSON or TXT<input disabled={running} type="file" accept=".csv,.json,.txt" onChange={async event => {
           const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
           try {
@@ -189,7 +189,7 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
         <div className="row"><button className="button primary" disabled={running || !values.length} onClick={start}>Generate batch</button>{running && <button className="button" onClick={stop}>Cancel</button>}</div>
         {error && <Message>{error}</Message>}
       </section>
-      <section className="utility-panel tool-output"><div className="output-inner"><h2>Batch output</h2>
+      <section className="panel utility-panel tool-output"><div className="output-inner"><h2>Batch output</h2>
         {running && <><progress value={progress} max={values.length}/><p role="status">Processed {progress} of {values.length} values</p></>}
         {result ? <><Message tone="success"><strong>{result.count} SVG files · {result.issues.length} skipped</strong></Message><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
           !running && <EmptyState icon={Layers3} title="Ready for your batch" description="Your ZIP will include SVG images and a CSV report for duplicate or invalid rows."/>}

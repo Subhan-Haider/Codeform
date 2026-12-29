@@ -28,8 +28,8 @@ export default function Invoice({ notify }: { notify: Notice }) {
   return <>
     <div className="print-interface">
       <PageHeading title="Invoice Maker" description="Create a printable invoice with editable items, tax and discounts."/>
-      <div className="panel tool-grid tool-workspace">
-        <section className="utility-panel tool-input">
+      <div className="tool-workspace">
+        <section className="panel utility-panel tool-input">
           <h2>Invoice details</h2>
           <div className="field-pair"><Field name="Invoice number"><input value={invoice.reference} maxLength={70} onChange={event => set('reference', event.target.value)}/></Field><Field name="Currency"><select value={invoice.currency} onChange={event => set('currency', event.target.value)}>{invoiceCurrencies.map(currency => <option key={currency}>{currency}</option>)}</select></Field></div>
           <div className="field-pair"><Field name="Issue date"><input type="date" value={invoice.date} onChange={event => set('date', event.target.value)}/></Field><Field name="Due date"><input type="date" value={invoice.due} onChange={event => set('due', event.target.value)}/></Field></div>
@@ -57,7 +57,7 @@ export default function Invoice({ notify }: { notify: Notice }) {
             }}/></label>
           </div>
         </section>
-        <section className="utility-panel tool-output"><div className="output-inner">
+        <section className="panel utility-panel tool-output"><div className="output-inner">
           <div className="spread"><h2>Invoice preview</h2><span className="collection-count">{invoice.currency}</span></div>
           <div className="document-preview">{preview()}</div>
           <button className="button primary output-action" disabled={!totals.money || !invoice.from.trim() || !invoice.to.trim()} onClick={() => window.print()}><Printer size={17}/> Print invoice</button>
