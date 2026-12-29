@@ -134,17 +134,22 @@ export default function Generator({ mode, project, notify, print, onSave }: {
     </PageHeading>
     <div className="panel generator-grid">
       <div className="generator-content">
-        <div className="section-heading"><h2>{isQr ? 'Content' : 'Barcode data'}</h2><p>{isQr ? 'Choose what happens when your code is scanned.' : 'Choose a format and enter the value to encode.'}</p></div>
+        <div className="section-heading">
+          <h2>{isQr ? 'Content' : 'Barcode data'}</h2>
+          {isQr && <label className="content-type-select">
+            <span>Content type</span>
+            <select value={type.id} onChange={event => selectType(event.target.value)}>
+              {contentTypes.slice(0, 6).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              <optgroup label="More types">{contentTypes.slice(6).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>
+            </select>
+          </label>}
+        </div>
         <section aria-label={isQr ? 'QR content' : 'Barcode data'}>
           {isQr && <div className="type-shortcuts" role="group" aria-label="Popular QR formats">
             {commonQrTypes.map(({id, label, icon: Icon}) => <button className={type.id === id ? 'selected' : ''} key={id} aria-pressed={type.id === id} onClick={() => selectType(id)}><Icon size={19}/><span>{label}</span></button>)}
           </div>}
           {isQr ? <>
             <div className="content-fields">
-              <Field name="Content type"><select value={type.id} onChange={event => selectType(event.target.value)}>
-                {contentTypes.slice(0, 6).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                <optgroup label="More types">{contentTypes.slice(6).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>
-              </select></Field>
               {type.fields.map(field => <Field name={field.label} key={field.key}>
                 {field.multiline ? <textarea value={qr.fields[field.key] ?? ''} placeholder={field.placeholder} maxLength={3500} onChange={event => setField(field.key, event.target.value)}/> :
                   <span className={type.hosted && field.key === 'value' && type.id !== 'whatsapp' ? 'input-icon' : ''}>
@@ -190,23 +195,34 @@ export default function Generator({ mode, project, notify, print, onSave }: {
             <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}>
               <ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}
             </button>
-            <span className="export-summary">{exportFormat.toUpperCase()}{exportFormat !== 'svg' ? ' · ' + resolution + ' px' : ' · Vector'}</span>
           </div>
+          <details className="generator-disclosure">
+            <summary><FileImage size={17}/><span>Export options</span><small>{exportFormat.toUpperCase()}{exportFormat !== 'svg' ? ' · ' + resolution + ' px' : ''}</small><ChevronDown size={16}/></summary>
+            <div className="disclosure-body">
+              <div className="field-pair">
+                <Field name="Format"><select value={exportFormat} onChange={event => setExportFormat(event.target.value)}><option value="png">PNG image</option><option value="svg">SVG vector</option><option value="jpg">JPG image</option><option value="webp">WebP image</option></select></Field>
+                <Field name="Size"><select value={resolution} disabled={exportFormat === 'svg'} onChange={event => setResolution(Number(event.target.value))}><option value={256}>256 px</option><option value={512}>512 px</option><option value={1024}>1024 px</option><option value={2048}>2048 px</option><option value={4096}>4096 px</option></select></Field>
+              </div>
+              <button className="link-button print-link" disabled={!image} onClick={() => image && print(image)}>Open in Printing Center <ArrowRight size={15}/></button>
+            </div>
+          </details>
         </div>
       </aside>
 
       <div className="generator-options">
+        <section className="appearance-quick" aria-label="Appearance">
+          <div className="spread">
+            <h2>Appearance</h2>
+            <button className="link-button subdued" onClick={() => isQr ? setLook(defaultAppearance) : setBarLook(defaultBarcode)}><RotateCcw size={14}/> Reset</button>
+          </div>
+          <div className="field-pair">
+            <ColorField name="Foreground" color={colors.ink} change={ink => updateColors({ ink })}/>
+            <ColorField name="Background" color={colors.paper} change={paper => updateColors({ paper })}/>
+          </div>
+        </section>
         <details className="generator-disclosure">
           <summary><Settings2 size={17}/><span>Customize</span><ChevronDown size={16}/></summary>
           <div className="disclosure-body appearance-panel">
-            <div className="spread">
-              <h2>Appearance</h2>
-              <button className="link-button subdued" onClick={() => isQr ? setLook(defaultAppearance) : setBarLook(defaultBarcode)}><RotateCcw size={14}/> Reset</button>
-            </div>
-            <div className="field-pair">
-              <ColorField name="Foreground" color={colors.ink} change={ink => updateColors({ ink })}/>
-              <ColorField name="Background" color={colors.paper} change={paper => updateColors({ paper })}/>
-            </div>
             {isQr ? <div className="field pattern-field"><span>Pattern</span><div className="pattern-grid">
               {patterns.map(({value, label, icon: Icon}) => <button key={value} className={appearance.dots === value ? 'active' : ''} aria-pressed={appearance.dots === value} onClick={() => setLook({ dots: value })}><Icon size={15} className={value === 'rounded' ? 'round-icon' : ''}/>{label}</button>)}
             </div></div> : <>
@@ -242,16 +258,6 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                 </>}
               </div>
             </details>
-          </div>
-        </details>
-        <details className="generator-disclosure">
-          <summary><FileImage size={17}/><span>Export options</span><small>{exportFormat.toUpperCase()}{exportFormat !== 'svg' ? ' · ' + resolution + ' px' : ''}</small><ChevronDown size={16}/></summary>
-          <div className="disclosure-body">
-            <div className="field-pair">
-              <Field name="Format"><select value={exportFormat} onChange={event => setExportFormat(event.target.value)}><option value="png">PNG image</option><option value="svg">SVG vector</option><option value="jpg">JPG image</option><option value="webp">WebP image</option></select></Field>
-              <Field name="Size"><select value={resolution} disabled={exportFormat === 'svg'} onChange={event => setResolution(Number(event.target.value))}><option value={256}>256 px</option><option value={512}>512 px</option><option value={1024}>1024 px</option><option value={2048}>2048 px</option><option value={4096}>4096 px</option></select></Field>
-            </div>
-            <button className="link-button print-link" disabled={!image} onClick={() => image && print(image)}>Open in Printing Center <ArrowRight size={15}/></button>
           </div>
         </details>
       </div>

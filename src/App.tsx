@@ -127,7 +127,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <a className="brand" href="#qr" aria-label="Codeform home" onClick={event => { event.preventDefault(); navigate('qr'); }}><img src="/codeform.svg" alt="" width="34" height="34"/><span>codeform</span></a>
-          <nav className="desktop-navigation" aria-label="Main tools">
+          <nav className="primary-navigation" aria-label="Main tools">
             {mainLinks.map(({ id, icon: Icon, label }) => <a className={'nav-item' + (id === page || (id === 'tools' && directoryActive) ? ' current' : '')} key={id} href={'#' + id} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={17}/><span>{label}</span></a>)}
           </nav>
           <div className="topbar-actions">
@@ -142,8 +142,6 @@ export default function App() {
         {menuOpen && <>
           <button className="nav-backdrop" onClick={() => setMenuOpen(false)} aria-label="Close navigation" tabIndex={-1}/>
           <nav className="mobile-navigation" id="workspace-navigation" aria-label="Workspace navigation">
-            {mainLinks.map(({ id, icon: Icon, label }) => <a className={'nav-item' + (id === page || (id === 'tools' && directoryActive) ? ' current' : '')} key={id} href={'#' + id} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={19}/><span>{label}</span></a>)}
-            <div className="navigation-divider"/>
             <a className={'nav-item' + (page === 'settings' ? ' current' : '')} href="#settings" aria-current={page === 'settings' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('settings'); }}><Settings size={19}/><span>Settings</span></a>
             <a className={'nav-item' + (page === 'help' ? ' current' : '')} href="#help" aria-current={page === 'help' ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate('help'); }}><CircleHelp size={19}/><span>Help</span></a>
           </nav>

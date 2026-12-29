@@ -91,3 +91,19 @@ Separate research passes reviewed publicly accessible product pages and publishe
 | [GitHub Primer](https://primer.style/product/ui-patterns/progressive-disclosure/) | Progressive disclosure keeps secondary options accessible without clutter. | Keep advanced customization independently expandable. |
 
 The resulting original design retains Codeform's recognizable mark and accent, introduces a neutral workspace, and applies a consistent interaction hierarchy to every tool. See DESIGN_SYSTEM.md for the implementation.
+
+
+## Rendered browser comparison
+
+A follow-up visual review examined Codeform in Brave at desktop and mobile viewport sizes and six live QR generation products. The screenshots and visible working interfaces informed these changes:
+
+| Reference | Visual observation and decision |
+| --- | --- |
+| [QRCode Monkey](https://www.qrcode-monkey.com/) | A visible horizontal type strip and separate color, logo, and design groups make tool functions discoverable. Use a compact content toolbar and keep colors immediately accessible. |
+| [TQRCG](https://www.the-qrcode-generator.com/) | Dense icon choices sit alongside a preview and its actions. Group Codeform's type shortcuts into one surface and put file settings with download. |
+| [QR TIGER](https://www.qrcode-tiger.com/) | A type ribbon and clearly labeled stages indicate a sequence, while the tall promotional hero delays the design tools. Keep Codeform's title concise and creation controls immediately visible. |
+| [QR Code Generator by Bitly](https://www.qr-code-generator.com/) | The design and content controls have distinct panels, and output format belongs beside the download. Make export a preview disclosure. The cookie prompt partially obscured the initial view. |
+| [ME-QR](https://me-qr.com/) | The compact responsive interaction separates content from customization and makes previews prominent. Retain direct mobile inputs, fast switches, and a download visible on a typical phone viewport. |
+| [QRCodeChimp](https://www.qrcodechimp.com/) | Type navigation and inline visual customization support discoverability. Keep Codeform's compact mobile navigation and primary appearance options visible. Promotional overlays occluded part of its initial narrow view. |
+
+These observations describe public rendered pages and visible controls, including responsive layouts, without evaluating paid features or account-specific workflows.
