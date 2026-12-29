@@ -1,5 +1,5 @@
 import { lazy, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Barcode, Check, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Search, Star, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Barcode, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Search, Star, Trash2 } from 'lucide-react';
 import { importRows, makeIdentifiers, utmLink, validateGtin } from './lib/batch.ts';
 import type { BatchRequest, BatchResponse } from './batch.worker.ts';
 import { barcodeFormats, checkDigit } from './lib/symbols.ts';
@@ -8,7 +8,7 @@ import { newProject, listProjects, putProject, deleteProject, readProject } from
 import type { Project } from './lib/projects.ts';
 import { csvRow, download, svgUrl } from './lib/files.ts';
 import { designImage, templates } from './lib/design.ts';
-import { Dialog, Field, PageHeading, errorText } from './ui.tsx';
+import { Dialog, EmptyState, Field, LoadingState, Message, PageHeading, errorText } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
 const Print = lazy(() => import('./Print.tsx'));
@@ -16,6 +16,7 @@ type Props = { page: string; notify: Notice; navigate: (page: string) => void; o
 
 function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' | 'navigate' | 'notify'>) {
   const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [favorites, setFavorites] = useState(false);
   const [rename, setRename] = useState<Project>();
@@ -23,7 +24,7 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
   const [name, setName] = useState('');
   useEffect(() => {
     let active = true;
-    void listProjects().then(items => { if (active) setProjects(items); }).catch(error => { if (active) notify(errorText(error), true); });
+    void listProjects().then(items => { if (active) setProjects(items); }).catch(error => { if (active) notify(errorText(error), true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   // The initial list is read once per visit. Mutations update it below.
   }, []);
@@ -47,16 +48,18 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
             }, 'Project imported.');
           }}/></label></div>
       </div>
-      {results.length === 0 ? <div className="tool-dropzone"><FolderOpen size={38}/><strong>{projects.length ? 'No matching projects' : 'No saved projects yet'}</strong><p>{projects.length ? 'Adjust your search or show all projects.' : 'Save a code or design to find it here.'}</p>{!projects.length && <button className="button" onClick={() => navigate('qr')}>Create a QR code <ArrowRight size={16}/></button>}</div> :
+      {loading ? <LoadingState text="Loading projects…"/> : results.length === 0 ? <EmptyState icon={FolderOpen} title={projects.length ? 'No matching projects' : 'No saved projects yet'} description={projects.length ? 'Adjust your search or show all projects.' : 'Save a code or design to find it here.'}>
+        {projects.length ? <button className="button" onClick={() => { setSearch(''); setFavorites(false); }}>Reset filters</button> : <button className="button primary" onClick={() => navigate('qr')}>Create a QR code <ArrowRight size={16}/></button>}
+      </EmptyState> :
         <div className="project-list">{results.map(item => {
           const Icon = item.tool === 'qr' ? QrCode : item.tool === 'barcode' ? Barcode : LayoutTemplate;
           return <article key={item.id} className="project-row">
             <button className="project-open" onClick={() => openProject(item)}><span className="section-icon"><Icon size={18}/></span><span><strong>{item.name}</strong><small>{item.tool === 'qr' ? 'QR code' : item.tool === 'barcode' ? 'Barcode' : 'Design'} · {new Date(item.updated).toLocaleDateString()}</small></span></button>
-            <div className="row project-actions"><button className="icon-button" aria-label={item.favorite ? 'Remove favorite' : 'Favorite'} title={item.favorite ? 'Remove favorite' : 'Favorite'} onClick={() => void update(() => putProject({ ...item, favorite: !item.favorite }), item.favorite ? 'Removed from favorites.' : 'Added to favorites.')}><Star size={16} fill={item.favorite ? 'currentColor' : 'none'}/></button>
+            <div className="row project-actions" role="group" aria-label={'Actions for ' + item.name}><button className={'icon-button' + (item.favorite ? ' favorite-on' : '')} aria-label={item.favorite ? 'Remove favorite' : 'Favorite'} title={item.favorite ? 'Remove favorite' : 'Favorite'} onClick={() => void update(() => putProject({ ...item, favorite: !item.favorite }), item.favorite ? 'Removed from favorites.' : 'Added to favorites.')}><Star size={16} fill={item.favorite ? 'currentColor' : 'none'}/></button>
               <button className="link-button" onClick={() => { setRename(item); setName(item.name); }}>Rename</button>
               <button className="icon-button" aria-label="Duplicate project" title="Duplicate project" onClick={() => void update(() => putProject(newProject(item.tool, item.data, item.name + ' copy')), 'Project duplicated.')}><Copy size={16}/></button>
               <button className="icon-button" aria-label="Export project" title="Export project" onClick={() => download(JSON.stringify({ version: 1, project: item }, null, 2), 'codeform-' + item.id + '.json', 'application/json')}><ArrowDownToLine size={16}/></button>
-              <button className="icon-button" title="Delete project" aria-label="Delete project" onClick={() => setRemove(item)}><Trash2 size={16}/></button>
+              <button className="icon-button destructive-icon" title="Delete project" aria-label="Delete project" onClick={() => setRemove(item)}><Trash2 size={16}/></button>
             </div>
           </article>;
         })}</div>}
@@ -65,22 +68,22 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
       <p className="dialog-copy">Delete “{remove.name}” from this device? This cannot be undone.</p>
       <div className="dialog-actions"><button className="button" autoFocus onClick={() => setRemove(undefined)}>Cancel</button><button className="button danger-button" onClick={() => { void update(() => deleteProject(remove.id), 'Project deleted.'); setRemove(undefined); }}>Delete project</button></div>
     </Dialog>}
-    {rename && <Dialog title="Rename project" close={() => setRename(undefined)}><form onSubmit={event => {
+    {rename && <Dialog title="Rename project" description="Give this saved project a recognizable name." close={() => setRename(undefined)}><form onSubmit={event => {
       event.preventDefault();
       if (name.trim()) { void update(() => putProject({ ...rename, name: name.trim(), updated: Date.now() }), 'Project renamed.'); setRename(undefined); }
-    }}><Field name="Project name"><input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button className="button primary">Save name</button></div></form></Dialog>}
+    }}><Field name="Project name"><input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" onClick={() => setRename(undefined)}>Cancel</button><button className="button primary">Save name</button></div></form></Dialog>}
   </>;
 }
 
 function Templates({ openProject, notify }: Pick<Props, 'openProject' | 'notify'>) {
   return <><PageHeading title="Templates" description="Start with an editable layout for a product, table, asset or business card."/>
-    <div className="template-grid">{templates.map(template => <article className="panel template-card" key={template.name}>
-      <div className={'template-art tone-' + template.tone}><img src={svgUrl(designImage(template.design()).svg)} alt={template.name + ' preview'}/></div>
-      <div className="template-copy"><span className="small muted">{template.category}</span><h2>{template.name}</h2><button className="button template-use" onClick={async () => {
+    <div className="template-grid">{templates.map(template => { const design = template.design(); return <article className="panel template-card" key={template.name}>
+      <div className={'template-art tone-' + template.tone}><img src={svgUrl(designImage(design).svg)} alt={template.name + ' preview'}/></div>
+      <div className="template-copy"><span className="template-meta"><span>{template.category}</span><span>{design.width} × {design.height} px</span></span><h2>{template.name}</h2><button className="button template-use" onClick={async () => {
         const item = newProject('studio', template.design(), template.name);
         try { await putProject(item); openProject(item); } catch (error) { notify(errorText(error), true); }
       }}>Use template <ArrowRight size={15}/></button></div>
-    </article>)}</div>
+    </article>; })}</div>
   </>;
 }
 
@@ -124,10 +127,10 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
           {tool === 'links' && Object.entries(utm).map(([key, text]) => <Field key={key} name={key[0].toUpperCase() + key.slice(1)}><input value={text} onChange={event => setUtm(previous => ({ ...previous, [key]: event.target.value }))}/></Field>)}
           <div className="row"><button className="button primary">{tool === 'gtin' ? 'Calculate check digit' : 'Generate'}</button>{tool === 'gtin' && <button className="button" type="button" onClick={() => generate(true)}>Validate full GTIN</button>}</div>
         </form>
-        {error && <p className="error-line" role="alert">{error}</p>}
+        {error && <Message>{error}</Message>}
       </section>
       <section className="utility-panel tool-output"><div className="output-inner"><div className="spread"><h2>Results</h2><span className="small muted">{result.length ? result.length + ' generated' : ''}</span></div>
-        {result.length ? <><pre className="results-box">{result.join('\n')}</pre><div className="row"><button className="button" onClick={() => void navigator.clipboard.writeText(result.join('\n')).then(() => notify('Copied.'), error => notify(errorText(error), true))}><Copy size={16}/> Copy</button><button className="button" onClick={() => download(result.join('\n'), 'codeform-results.txt')}><ArrowDownToLine size={16}/> Download TXT</button></div></> : <div className="tool-dropzone"><Hash size={35}/><strong>Ready to generate</strong><p>Generated values will appear here.</p></div>}
+        {result.length ? <><pre className="results-box">{result.join('\n')}</pre><div className="row"><button className="button" onClick={() => void navigator.clipboard.writeText(result.join('\n')).then(() => notify('Copied.'), error => notify(errorText(error), true))}><Copy size={16}/> Copy</button><button className="button" onClick={() => download(result.join('\n'), 'codeform-results.txt')}><ArrowDownToLine size={16}/> Download TXT</button></div></> : <EmptyState icon={Hash} title="Ready to generate" description="Generated values will appear here."/>}
       </div></section>
     </div>
   </>;
@@ -184,12 +187,12 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
         <div className="field-pair"><Field name="Code type"><select disabled={running} value={type} onChange={event => setType(event.target.value as typeof type)}><option value="qr">QR code</option><option value="barcode">Barcode</option></select></Field><Field name="Filename prefix"><input value={name} disabled={running} maxLength={50} onChange={event => setName(event.target.value)}/></Field></div>
         {type === 'barcode' && <Field name="Barcode format"><select disabled={running} value={format} onChange={event => setFormat(event.target.value)}>{barcodeFormats.map(([, label]) => <option key={label}>{label}</option>)}</select></Field>}
         <div className="row"><button className="button primary" disabled={running || !values.length} onClick={start}>Generate batch</button>{running && <button className="button" onClick={stop}>Cancel</button>}</div>
-        {error && <p className="error-line" role="alert">{error}</p>}
+        {error && <Message>{error}</Message>}
       </section>
       <section className="utility-panel tool-output"><div className="output-inner"><h2>Batch output</h2>
         {running && <><progress value={progress} max={values.length}/><p role="status">Processed {progress} of {values.length} values</p></>}
-        {result ? <><p className="batch-result"><Check size={17} className="good"/> <strong>{result.count} SVG files · {result.issues.length} skipped</strong></p><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
-          !running && <div className="tool-dropzone"><Layers3 size={32}/><strong>Ready for your batch</strong><p>Your ZIP will include SVG images and a CSV report for duplicate or invalid rows.</p></div>}
+        {result ? <><Message tone="success"><strong>{result.count} SVG files · {result.issues.length} skipped</strong></Message><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
+          !running && <EmptyState icon={Layers3} title="Ready for your batch" description="Your ZIP will include SVG images and a CSV report for duplicate or invalid rows."/>}
       </div></section>
     </div>
   </>;

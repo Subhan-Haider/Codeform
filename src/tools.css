@@ -1,7 +1,4 @@
 .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.tool-dropzone { min-height: 220px; border: 1px dashed var(--outline); background: var(--nav); border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; gap: 8px; text-align: center; color: var(--muted); }
-.tool-dropzone strong { color: var(--ink); font-size: 15px; }
-.tool-dropzone p { color: var(--muted); }
 .utility-form { display: grid; gap: 16px; }
 .utility-panel progress { width: 100%; accent-color: var(--muted); }
 .results-box { margin: 0; background: var(--soft); border: 1px solid var(--border); border-radius: 7px; padding: 16px; max-height: 360px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 12px; line-height: 1.6; }
@@ -105,7 +102,6 @@
 .project-list .project-row:last-child { border-bottom: 1px solid var(--border); }
 .project-open:hover strong { color: var(--accent); }
 .project-actions { gap: 5px; }
-.tool-dropzone > svg { color: var(--quiet); stroke-width: 1.5; }
 .studio-elements { gap: 5px; }
 .studio-elements h2 { margin: 2px 0 8px; }
 .studio-elements h2:not(:first-child) { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 14px; }
@@ -155,9 +151,6 @@
 .output-inner { display: grid; align-content: start; gap: 18px; min-width: 0; }
 .output-inner > .button { justify-self: stretch; }
 .output-inner > .output-action { min-height: 48px; font-size: 15px; }
-.tool-output .tool-dropzone { background: var(--preview); border: 1px solid var(--border); min-height: 265px; }
-.tool-output .tool-dropzone p { max-width: 320px; }
-.tool-output .tool-dropzone > svg { background: var(--surface); color: var(--accent); padding: 12px; box-sizing: content-box; border: 1px solid var(--border); border-radius: 12px; }
 .form-subheading { border-top: 1px solid var(--border); padding-top: 19px; font-size: 16px; font-weight: 700; }
 .form-subheading h3 { font-size: 16px; }
 .tool-input .utility-form { gap: 17px; }
@@ -167,16 +160,12 @@
 .tool-input > .field textarea { min-height: 120px; }
 .batch-sample { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--nav); display: grid; gap: 7px; min-width: 0; font-size: 13px; }
 .batch-sample ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; overflow-wrap: anywhere; }
-.batch-result { display: flex; align-items: center; gap: 8px; }
 .results-box { background: var(--surface); border-radius: 8px; font-variant-numeric: tabular-nums; font-size: 14px; min-height: 130px; }
 .utility-panel progress { height: 12px; accent-color: var(--accent-strong); }
 
 /* Collections */
 .collection-heading h2 { font-size: 18px; }
 .collection-count { color: var(--muted); background: var(--soft); border: 1px solid var(--border); border-radius: 20px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.collection-panel .tool-dropzone { min-height: 250px; border: 1px solid var(--border); background: var(--nav); }
-.collection-panel .tool-dropzone > svg { background: var(--surface); color: var(--accent); border: 1px solid var(--border); padding: 12px; border-radius: 12px; box-sizing: content-box; }
-.collection-panel .tool-dropzone p { max-width: 360px; }
 .project-row { border-radius: 7px; padding: 12px 8px; }
 .project-row:hover { background: var(--nav); }
 .project-open strong { font-size: 14px; }
@@ -261,7 +250,6 @@
   .project-actions .icon-button { width: 44px; }
   .project-filters .row { width: 100%; justify-content: flex-start; }
   .document-preview, .print-preview { padding: 10px; }
-  .tool-output .tool-dropzone { min-height: 200px; }
   .template-art { height: 180px; }
 }
 @media print {
@@ -277,4 +265,58 @@
   .studio-toolbar > .row .button { padding-inline: 9px; }
   .studio-toolbar > .row:last-child { display: flex; flex-wrap: nowrap; width: 100%; }
   .studio-toolbar > .row:last-child .primary { margin-left: auto; }
+}
+
+/* Filled states and small-screen workspaces */
+.tool-output .empty-state { background: var(--preview); min-height: 265px; }
+.collection-panel .empty-state { min-height: 250px; }
+.project-open .section-icon { width: 44px; height: 44px; }
+.project-open { flex: 1; }
+.project-actions { flex: none; }
+.template-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 550; }
+.template-meta > span:first-child { color: var(--accent); }
+.template-copy h2 { font-size: 17px; }
+.template-use:hover { background: var(--accent-soft); }
+.mobile-cell-label { display: none; }
+.inventory-product .link-button { color: var(--ink); font-weight: 650; white-space: normal; text-align: left; }
+.inventory-product .link-button:hover { color: var(--accent); }
+.inventory-table .inventory-sku { color: var(--muted); }
+.inventory-actions .row { flex-wrap: nowrap; }
+.stock-adjust-summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--nav); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 14px; }
+.stock-adjust-summary strong { font-family: "Manrope Variable", sans-serif; font-size: 25px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.stock-history article { display: flex; align-items: flex-start; gap: 12px; }
+.stock-history article > div { min-width: 0; }
+.movement-indicator { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; color: var(--muted); background: var(--soft); font-size: 20px; }
+.movement-in { color: var(--success); background: color-mix(in srgb,var(--success) 9%,var(--surface)); }
+.movement-out { color: var(--warning); background: color-mix(in srgb,var(--warning) 9%,var(--surface)); }
+.invoice-line-fields { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,.75fr) minmax(0,1fr); gap: 10px; }
+.invoice-item-actions { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.layer-select { min-width: 0; display: grid; gap: 3px; }
+.layer-select small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; color: var(--muted); font-weight: 450; font-size: 11px; }
+.layer-select[aria-pressed="true"] { font-weight: 650; color: var(--accent); }
+.layer-list .selected-layer { outline: 1px solid var(--accent-line); }
+.layer-list > div > .icon-button { flex: none; width: 32px; }
+.studio-properties .row button:last-child:hover:not(:disabled) { color: var(--danger); background: color-mix(in srgb,var(--danger) 8%,var(--surface)); }
+@media (min-width: 981px) {
+  .tool-output .output-inner { top: calc(var(--top) + 22px); }
+}
+@media (max-width: 650px) {
+  .tool-output .empty-state { min-height: 200px; }
+  .project-row { align-items: flex-start; padding: 12px 4px; }
+  .project-open { flex-basis: 100%; }
+  .project-actions { width: 100%; border-top: 1px solid var(--border); padding-top: 5px; gap: 5px; }
+  .project-actions .link-button { margin-right: auto; }
+  .inventory-table { display: block; }
+  .inventory-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .inventory-table tbody { display: grid; }
+  .inventory-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px 12px; padding: 14px 0; border-top: 1px solid var(--border); }
+  .inventory-table td { min-width: 0; display: grid; gap: 4px; padding: 4px 0; border: 0; overflow-wrap: anywhere; }
+  .inventory-table .inventory-product, .inventory-table .inventory-actions { grid-column: 1 / -1; }
+  .inventory-table .inventory-product .link-button { justify-content: flex-start; font-size: 15px; }
+  .inventory-table .inventory-actions { border-top: 1px solid var(--border); padding-top: 8px; }
+  .inventory-table .inventory-actions .row { flex-wrap: wrap; }
+  .mobile-cell-label { display: block; font-size: 11px; color: var(--muted); font-family: "DM Sans Variable",sans-serif; font-weight: 600; }
+  .invoice-line-fields { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .invoice-line-fields > .field:first-child { grid-column: 1 / -1; }
+  .layer-list > div > .icon-button { width: 44px; }
 }

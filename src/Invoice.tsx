@@ -3,7 +3,7 @@ import { Download, Plus, Printer, Trash2, Upload } from 'lucide-react';
 import { download } from './lib/files.ts';
 import { invoiceCurrencies, invoiceTotals, newInvoice, newLine, sanitizeInvoice } from './lib/invoice.ts';
 import type { Invoice as InvoiceDraft, InvoiceLine } from './lib/invoice.ts';
-import { errorText, Field, PageHeading } from './ui.tsx';
+import { errorText, Field, Message, PageHeading } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
 export default function Invoice({ notify }: { notify: Notice }) {
@@ -37,14 +37,14 @@ export default function Invoice({ notify }: { notify: Notice }) {
           <div className="field-pair"><Field name="From"><textarea value={invoice.from} maxLength={500} onChange={event => set('from', event.target.value)}/></Field><Field name="Bill to"><textarea value={invoice.to} maxLength={500} onChange={event => set('to', event.target.value)}/></Field></div>
           <div className="spread form-subheading"><h3>Line items</h3><button className="button" disabled={invoice.lines.length >= 100} onClick={() => set('lines', [...invoice.lines, newLine()])}><Plus size={16}/> Add item</button></div>
           <div className="invoice-lines">{invoice.lines.map((line, index) => <div key={line.id} className="invoice-line">
-            <div className="spread"><strong className="small">Item {index + 1}</strong><button className="icon-button" aria-label={'Remove item ' + (index + 1)} disabled={invoice.lines.length === 1} onClick={() => set('lines', invoice.lines.filter(item => item.id !== line.id))}><Trash2 size={16}/></button></div>
-            <Field name={'Description ' + (index + 1)}><input value={line.description} maxLength={300} onChange={event => editLine(line.id, { description: event.target.value })}/></Field>
-            <div className="field-pair"><Field name={'Quantity ' + (index + 1)}><input inputMode="decimal" value={line.quantity} maxLength={16} onChange={event => editLine(line.id, { quantity: event.target.value })}/></Field><Field name={'Unit price ' + (index + 1)}><input inputMode="decimal" value={line.price} maxLength={16} onChange={event => editLine(line.id, { price: event.target.value })}/></Field></div>
+            <div className="spread"><strong className="small">Item {index + 1}</strong><div className="invoice-item-actions"><span>{money(totals.money?.lines[index])}</span><button className="icon-button destructive-icon" aria-label={'Remove item ' + (index + 1)} disabled={invoice.lines.length === 1} onClick={() => set('lines', invoice.lines.filter(item => item.id !== line.id))}><Trash2 size={16}/></button></div></div>
+            <div className="invoice-line-fields"><Field name={'Description ' + (index + 1)}><input value={line.description} maxLength={300} onChange={event => editLine(line.id, { description: event.target.value })}/></Field>
+            <Field name={'Quantity ' + (index + 1)}><input inputMode="decimal" value={line.quantity} maxLength={16} onChange={event => editLine(line.id, { quantity: event.target.value })}/></Field><Field name={'Unit price ' + (index + 1)}><input inputMode="decimal" value={line.price} maxLength={16} onChange={event => editLine(line.id, { price: event.target.value })}/></Field></div>
           </div>)}</div>
           <h3 className="form-subheading">Totals and notes</h3>
           <div className="field-pair"><Field name="Discount (%)"><input inputMode="decimal" value={invoice.discount} maxLength={6} onChange={event => set('discount', event.target.value)}/></Field><Field name="Tax (%)"><input inputMode="decimal" value={invoice.tax} maxLength={6} onChange={event => set('tax', event.target.value)}/></Field></div>
           <Field name="Notes"><textarea value={invoice.note} maxLength={1200} onChange={event => set('note', event.target.value)}/></Field>
-          {totals.error && <p className="error-line" role="alert">{totals.error}</p>}
+          {totals.error && <Message>{totals.error}</Message>}
           <div className="row"><button className="button" onClick={() => download(JSON.stringify({ version: 1, invoice }, null, 2), 'codeform-invoice.json', 'application/json')}><Download size={16}/> Export draft</button>
             <label className="button file-button"><Upload size={16}/> Import draft<input type="file" accept=".json,application/json" onChange={async event => {
               const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;

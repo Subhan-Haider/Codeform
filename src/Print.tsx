@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react';
 import { buildQr, clamp, defaultPayload } from './lib/symbols.ts';
 import type { SymbolImage } from './lib/symbols.ts';
 import { svgUrl } from './lib/files.ts';
-import { Field, PageHeading } from './ui.tsx';
+import { Field, Message, PageHeading } from './ui.tsx';
 
 const stocks = { A4: [210, 297], A3: [297, 420], Letter: [215.9, 279.4], Legal: [215.9, 355.6], Thermal: [100, 150], Custom: [100, 150] };
 
@@ -63,7 +63,7 @@ export default function Print({ image }: { image?: SymbolImage }) {
           <Field name="Copies"><input type="number" min="1" max="200" value={copies} onChange={event => setCopies(Number(event.target.value))}/></Field>
           <label className="check-row"><input type="checkbox" checked={crop} onChange={event => setCrop(event.target.checked)}/> Label outline</label>
           <p className="print-note muted">{image ? 'Using artwork sent from another Codeform tool.' : 'A sample QR code is loaded. Send your own artwork from a generator or the Design Studio.'}</p>
-          {!pages && <p className="error-line" role="alert">The label does not fit the selected paper and margins.</p>}
+          {!pages && <Message>The label does not fit the selected paper and margins.</Message>}
         </section>
         <section className="utility-panel tool-output"><div className="output-inner">
           <div className="spread"><h2>Sheet preview</h2><span className="collection-count">{pages} {pages === 1 ? 'sheet' : 'sheets'}</span></div>

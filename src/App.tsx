@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PenTool, Printer, QrCode, ReceiptText, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Monitor, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PenTool, Printer, QrCode, ReceiptText, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
 import Generator from './Generator.tsx';
-import { Dialog, PageHeading, Field } from './ui.tsx';
+import { Dialog, EmptyState, LoadingState, PageHeading, Field } from './ui.tsx';
 import type { Project } from './lib/projects.ts';
 import type { SymbolImage } from './lib/symbols.ts';
 
@@ -30,8 +30,8 @@ const sections = [
     { id: 'invoice', label: 'Invoice maker', description: 'Create printable invoices', icon: ReceiptText },
   ] },
 ];
-const directory = { id: 'tools', label: 'All tools', icon: Grid2X2 };
-const pages = [...sections.flatMap(item => item.items), directory, { id: 'settings', label: 'Settings', icon: Settings }, { id: 'help', label: 'Help & documentation', icon: CircleHelp }];
+const directory = { id: 'tools', label: 'All tools', description: 'Browse the complete workspace', icon: Grid2X2 };
+const pages = [...sections.flatMap(item => item.items), directory, { id: 'settings', label: 'Settings', description: 'Appearance and local storage', icon: Settings }, { id: 'help', label: 'Help & documentation', description: 'Answers and workspace guidance', icon: CircleHelp }];
 const mainLinks = [
   { id: 'qr', label: 'QR codes', icon: QrCode },
   { id: 'barcode', label: 'Barcodes', icon: Barcode },
@@ -40,6 +40,11 @@ const mainLinks = [
 ];
 const locationPage = () => pages.find(item => item.id === location.hash.slice(1))?.id ?? 'qr';
 type Theme = 'light' | 'dark' | 'system';
+const themeOptions = [
+  { id: 'system', label: 'System', icon: Monitor },
+  { id: 'light', label: 'Light', icon: Sun },
+  { id: 'dark', label: 'Dark', icon: Moon },
+] as const;
 
 function readTheme(): Theme {
   try {
@@ -148,7 +153,7 @@ export default function App() {
         </>}
       </header>
       <main id="main-content" className={'main-content' + (page === 'qr' || page === 'barcode' ? ' generator-page' : '')} tabIndex={-1}>
-        <Suspense fallback={<div className="panel loading" role="status">Loading tool…</div>}>
+        <Suspense fallback={<div className="panel loading"><LoadingState text="Loading tool…"/></div>}>
           {page === 'qr' || page === 'barcode' ? <Generator key={page + editingKey} mode={page} project={project?.tool === page ? project : undefined} notify={notify} print={handlePrint} onSave={setProject}/> :
             page === 'tools' ? <>
               <PageHeading title="All tools" description="Find tools for codes, design, printing and business."/>
@@ -164,24 +169,44 @@ export default function App() {
             page === 'invoice' ? <Invoice notify={notify}/> :
             page === 'settings' ? <>
               <PageHeading title="Settings" description="Set up this browser’s Codeform workspace."/>
-              <section className="panel utility-panel settings-panel"><h2 className="settings-heading"><Sun size={19}/> Appearance</h2><Field name="Color theme"><select value={theme} onChange={event => setTheme(event.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></Field><h2 className="settings-heading"><Folder size={19}/> Local storage</h2><p className="muted">Saved projects are stored in this browser. Export project files from My projects to keep a backup.</p><button className="button" onClick={() => navigate('projects')}><Folder size={17}/> Open projects</button></section>
+              <div className="preferences-layout">
+                <section className="panel preferences-panel">
+                  <div className="preference-header"><span className="section-icon"><Sun size={19}/></span><div><h2>Appearance</h2><p className="muted">Choose how Codeform looks on this device.</p></div>
+                    <Field name="Color theme"><select value={theme} onChange={event => setTheme(event.target.value as Theme)}>{themeOptions.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</select></Field>
+                  </div>
+                  <div className="theme-options" role="group" aria-label="Appearance previews">
+                    {themeOptions.map(({id, label, icon: Icon}) => <button key={id} className={'theme-option' + (theme === id ? ' selected' : '')} aria-pressed={theme === id} onClick={() => setTheme(id)}>
+                      <span className={'theme-example theme-' + id} aria-hidden><span className="example-header"/><span className="example-main"><span/><span/></span><span className="example-action"/></span>
+                      <span className="theme-option-label"><Icon size={17}/>{label}{theme === id && <CircleCheck size={16} className="theme-choice-check"/>}</span>
+                    </button>)}
+                  </div>
+                </section>
+                <section className="panel preferences-panel storage-panel">
+                  <div className="preference-header"><span className="section-icon"><Folder size={19}/></span><div><h2>Local storage</h2><p className="muted">Saved projects are stored in this browser. Export project files to keep a backup.</p></div></div>
+                  <button className="button" onClick={() => navigate('projects')}><Folder size={17}/> Open projects <ChevronRight size={16}/></button>
+                </section>
+              </div>
             </> : page === 'help' ? <>
               <PageHeading title="Help & documentation" description="Create, check and export codes from your local workspace."/>
-              <section className="panel utility-panel help-panel">
+              <div className="help-layout"><section className="panel utility-panel help-panel"><h2>Frequently asked questions</h2>
                 <details open><summary>What can a static QR code contain?</summary><p>It stores data such as contact details, text or a Wi-Fi configuration, or a link to a page hosted elsewhere. The encoded data cannot be changed after printing.</p></details>
                 <details><summary>Does scan verified certify print quality?</summary><p>Codeform attempted to decode a rendered image and compare its content against the original. Test your final print with the scanner you plan to use. Certified verification requires purpose-built hardware.</p></details>
                 <details><summary>How do I print at the correct scale?</summary><p>Choose paper and label dimensions in Printing Center. In the browser print dialog, select the matching paper and actual size or 100% scale. Turn off headers and footers.</p></details>
                 <details><summary>Where is my workspace saved?</summary><p>Projects are kept in this browser. Use the project export action to download a backup before changing browsers or clearing site data.</p></details>
                 <details><summary>How do I get a retail product identifier?</summary><p>Codeform creates barcode images and checks supported digits. <a href="https://www.gs1us.org/faqs/gs1-company-prefix-barcodes-and-indentification" target="_blank" rel="noreferrer">GS1 US explains GTIN licensing and ownership.</a></p></details>
-                <div className="row"><button className="button" onClick={() => navigate('qr')}><QrCode size={17}/> Generate a QR code</button><button className="button" onClick={() => navigate('print')}><ArrowDownToLine size={17}/> Prepare a print sheet</button></div>
-              </section>
+                </section><section className="panel utility-panel help-actions"><h2>Open a tool</h2>
+                  <button className="button" onClick={() => navigate('qr')}><QrCode size={19}/> Generate a QR code <ChevronRight size={16}/></button>
+                  <button className="button" onClick={() => navigate('barcode')}><Barcode size={19}/> Generate a barcode <ChevronRight size={16}/></button>
+                  <button className="button" onClick={() => navigate('print')}><ArrowDownToLine size={19}/> Prepare a print sheet <ChevronRight size={16}/></button>
+                  <button className="button" onClick={() => navigate('projects')}><Folder size={19}/> Open projects <ChevronRight size={16}/></button>
+                </section></div>
             </> : <Tools page={page} notify={notify} navigate={navigate} openProject={openProject} printImage={printImage}/>}
         </Suspense>
       </main>
     </div>
-    {palette && <Dialog title="Search tools" close={() => setPalette(false)}>
-      <form onSubmit={event => { event.preventDefault(); if (match[0]) navigate(match[0].id); }}><Field name="Tool name"><input autoFocus value={query} placeholder="Try barcodes or templates" onChange={event => setQuery(event.target.value)}/></Field></form>
-      <div className="command-list">{match.length ? match.map(({id, icon: Icon, label}) => <button key={id} onClick={() => navigate(id)}><Icon size={18}/>{label}<ChevronRight size={15}/></button>) : <p className="muted">No matching tools.</p>}</div>
+    {palette && <Dialog title="Search tools" description="Find any generator, design tool or setting." className="search-dialog" close={() => setPalette(false)}>
+      <form onSubmit={event => { event.preventDefault(); if (match[0]) navigate(match[0].id); }}><Field name="Tool name"><span className="input-icon"><Search size={18}/><input autoFocus value={query} placeholder="Try barcodes or templates" onChange={event => setQuery(event.target.value)}/></span></Field></form>
+      <div className="command-list">{match.length ? match.map(({id, icon: Icon, label, description}) => <button key={id} onClick={() => navigate(id)}><span className="command-icon"><Icon size={18}/></span><span className="command-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={15}/></button>) : <EmptyState icon={Search} title="No matching tools." description="Try a different tool name."/>}</div>
     </Dialog>}
     {toast && <div className={'toast' + (toast.error ? ' toast-error' : '')} role={toast.error ? 'alert' : 'status'}>{toast.error ? <CircleAlert size={19}/> : <CircleCheck size={19}/>}<span>{toast.message}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setToast(undefined)}><X size={16}/></button></div>}
   </div>;

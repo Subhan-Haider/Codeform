@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, Circle, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Square, Text, UserRound, Wifi } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Text, UserRound, Wifi } from 'lucide-react';
 import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
@@ -7,7 +7,7 @@ import type { Fields } from './lib/payload.ts';
 import { exportSymbol, rasterFile, svgUrl } from './lib/files.ts';
 import { newProject, putProject } from './lib/projects.ts';
 import type { Project } from './lib/projects.ts';
-import { ColorField, Dialog, Field, PageHeading, errorText } from './ui.tsx';
+import { ColorField, Dialog, Field, Message, PageHeading, errorText } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
 type QrDraft = { type: string; fields: Fields; appearance: Appearance };
@@ -31,9 +31,9 @@ const commonBarcodeFormats = [
   { id: 'PDF417', label: 'PDF417', icon: Barcode },
 ];
 const patterns = [
-  { value: 'square', label: 'Square', icon: Square },
-  { value: 'rounded', label: 'Rounded', icon: Square },
-  { value: 'circle', label: 'Dots', icon: Circle },
+  { value: 'square', label: 'Square' },
+  { value: 'rounded', label: 'Rounded' },
+  { value: 'circle', label: 'Dots' },
 ] as const;
 
 function getQrDraft(data: unknown): QrDraft {
@@ -189,7 +189,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
             <Field name="Barcode value"><input value={bar.value} onChange={event => setBar(previous => ({ ...previous, value: event.target.value }))} maxLength={2048}/></Field>
             {/^(EAN|UPC|ITF-14|GS1)/.test(bar.format) && <p className="muted small">Use your assigned GTIN for retail.</p>}
           </div>}
-          {styled.error && <p className="error-line" role="status"><CircleAlert size={16}/> {styled.error}</p>}
+          {styled.error && <Message role="status">{styled.error}</Message>}
         </section>
       </div>
 
@@ -208,7 +208,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               image && verified === false ? <><CircleAlert size={17} className="warn"/><span>Software could not verify this code.</span></> :
                 <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : !isQr && !encoder && !encoderError ? 'Preparing barcode generator…' : 'Enter valid data to test readability.'}</span></>}
           </div>
-          {caution && <div className="preview-warning"><CircleAlert size={15}/>{caution}</div>}
+          {caution && <Message tone="warning">{caution}</Message>}
           <div className="preview-export">
             <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}>
               <ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}
@@ -242,7 +242,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
           <summary><Settings2 size={17}/><span>Customize</span><ChevronDown size={16}/></summary>
           <div className="disclosure-body appearance-panel">
             {isQr ? <div className="field pattern-field"><span>Pattern</span><div className="pattern-grid">
-              {patterns.map(({value, label, icon: Icon}) => <button key={value} className={appearance.dots === value ? 'active' : ''} aria-pressed={appearance.dots === value} onClick={() => setLook({ dots: value })}><Icon size={15} className={value === 'rounded' ? 'round-icon' : ''}/>{label}</button>)}
+              {patterns.map(({value, label}) => <button key={value} className={appearance.dots === value ? 'active' : ''} aria-pressed={appearance.dots === value} onClick={() => setLook({ dots: value })}><span className={'pattern-sample pattern-' + value} aria-hidden>{Array.from({length: 9}, (_, index) => <i key={index}/>)}</span>{label}</button>)}
             </div></div> : <>
               <div className="field-pair">
                 <Field name="Bar height (mm)"><input type="number" min="5" max="80" value={bar.options.height} onChange={event => setBarLook({ height: event.target.valueAsNumber })}/></Field>
@@ -281,7 +281,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
       </div>
     </div>
     <div className="privacy-note"><LockKeyhole size={14}/> Codes are generated on your device.</div>
-    {save && <Dialog title="Save project" close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus value={name} required maxLength={100} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" disabled={saving} onClick={() => showSave(false)}>Cancel</button><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
+    {save && <Dialog title="Save project" description="Keep this code and its settings in My projects." close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus value={name} required maxLength={100} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" disabled={saving} onClick={() => showSave(false)}>Cancel</button><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
     {zoom && image && <Dialog title={isQr ? 'QR code preview' : 'Barcode preview'} close={() => showZoom(false)}><img className="zoom-image" src={imageUrl} alt="Enlarged code preview"/><p className="small muted">Software decoding tests one rendered image. Check the finished print with the intended scanner.</p></Dialog>}
   </>;
 }

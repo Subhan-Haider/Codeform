@@ -155,7 +155,7 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
           }}/></label>
           <h2>Layers</h2>
           <div className="layer-list">{!design.elements.length && <p className="small muted layer-empty">Add an element to begin.</p>}{[...design.elements].reverse().map(item => <div key={item.id} className={item.id === selected ? 'selected-layer' : ''}>
-            <button className="layer-select" onClick={() => setSelected(item.id)}>{item.kind}</button><button className="icon-button" title={item.hidden ? 'Show layer' : 'Hide layer'} aria-label={item.hidden ? 'Show layer' : 'Hide layer'} onClick={() => update(item, { hidden: !item.hidden })}>{item.hidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
+            <button className="layer-select" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}><span>{item.kind}</span>{['Text', 'QR code', 'Barcode'].includes(item.kind) && item.value && <small title={item.value}>{item.value}</small>}</button><button className="icon-button" title={item.hidden ? 'Show layer' : 'Hide layer'} aria-label={item.hidden ? 'Show layer' : 'Hide layer'} onClick={() => update(item, { hidden: !item.hidden })}>{item.hidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
           </div>)}</div>
         </aside>
         <section className="studio-stage">
@@ -191,6 +191,6 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
         </aside>
       </div>
     </div>
-    {save && <Dialog title="Save design" close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
+    {save && <Dialog title="Save design" description="Save an editable version of this artwork to My projects." close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" disabled={saving} onClick={() => showSave(false)}>Cancel</button><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
   </>;
 }
