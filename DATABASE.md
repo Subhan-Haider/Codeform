@@ -4,7 +4,7 @@
 
 - IndexedDB database `codeform`, version 1. Store `projects` uses the project ID as key. Records include name, tool, versioned exportable data, updated timestamp and optional favorite flag. Saving a project uses one write transaction.
 - IndexedDB database `codeform-inventory`, version 1. Store `products` uses the normalized SKU as key. Store `movements` has an auto-increment key and SKU index. Product creation with opening stock and subsequent stock adjustments update quantity and append history atomically. Metadata edits preserve the recorded quantity.
-- Browser local storage holds theme selection and bounded scan history. Invoice drafts can be exported as JSON.
+- Browser local storage holds theme selection. Invoice drafts can be exported as JSON.
 
 Browser storage is isolated by origin. Capacity, persistence and eviction depend on the browser. Export projects, inventory snapshots and invoice drafts before changing origins or clearing site data.
 

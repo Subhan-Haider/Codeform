@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PanelLeftClose, PanelLeftOpen, PenTool, Printer, QrCode, ReceiptText, ScanLine, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PanelLeftClose, PanelLeftOpen, PenTool, Printer, QrCode, ReceiptText, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
 import Generator from './Generator.tsx';
 import { Dialog, PageHeading, Field } from './ui.tsx';
 import type { Project } from './lib/projects.ts';
@@ -23,7 +23,6 @@ const sections = [
     { id: 'studio', label: 'Design studio', icon: PenTool },
   ] },
   { name: 'Utilities', items: [
-    { id: 'scanner', label: 'Scanner', icon: ScanLine },
     { id: 'print', label: 'Printing center', icon: Printer },
   ] },
   { name: 'Business', items: [
@@ -36,7 +35,6 @@ const pages = [...sections.flatMap(item => item.items), directory, { id: 'settin
 const mainLinks = [
   { id: 'qr', label: 'QR codes', icon: QrCode },
   { id: 'barcode', label: 'Barcodes', icon: Barcode },
-  { id: 'scanner', label: 'Scanner', icon: ScanLine },
   { id: 'projects', label: 'My projects', icon: Folder },
   directory,
 ];
@@ -184,7 +182,7 @@ export default function App() {
       </main>
     </div>
     {palette && <Dialog title="Search tools" close={() => setPalette(false)}>
-      <form onSubmit={event => { event.preventDefault(); if (match[0]) navigate(match[0].id); }}><Field name="Tool name"><input autoFocus value={query} placeholder="Try scanner or templates" onChange={event => setQuery(event.target.value)}/></Field></form>
+      <form onSubmit={event => { event.preventDefault(); if (match[0]) navigate(match[0].id); }}><Field name="Tool name"><input autoFocus value={query} placeholder="Try barcodes or templates" onChange={event => setQuery(event.target.value)}/></Field></form>
       <div className="command-list">{match.length ? match.map(({id, icon: Icon, label}) => <button key={id} onClick={() => navigate(id)}><Icon size={18}/>{label}<ChevronRight size={15}/></button>) : <p className="muted">No matching tools.</p>}</div>
     </Dialog>}
     {toast && <div className={'toast' + (toast.error ? ' toast-error' : '')} role={toast.error ? 'alert' : 'status'}>{toast.error ? <CircleAlert size={19}/> : <CircleCheck size={19}/>}<span>{toast.message}</span><button className="icon-button" aria-label="Dismiss notification" onClick={() => setToast(undefined)}><X size={16}/></button></div>}

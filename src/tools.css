@@ -2,16 +2,12 @@
 .tool-dropzone { min-height: 172px; border: 1px dashed var(--accent-line); background: var(--accent-soft); border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 16px; gap: 8px; text-align: center; color: var(--accent); }
 .tool-dropzone strong { color: var(--ink); font-size: 14px; }
 .tool-dropzone p { color: var(--muted); }
-.inline-form { display: flex; align-items: flex-end; gap: 7px; }
-.inline-form .field { flex: 1; }
 .utility-form { display: grid; gap: 11px; }
 .utility-panel progress { width: 100%; accent-color: var(--accent); }
-.results-box, .scan-list pre { margin: 0; background: var(--soft); border: 1px solid var(--border); border-radius: 8px; padding: 9px; max-height: 310px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 12px; line-height: 1.6; }
-.scan-list { display: grid; gap: 9px; max-height: 540px; overflow: auto; }
-.scan-list article { padding: 8px; border: 1px solid var(--border); border-radius: 7px; overflow-wrap: anywhere; }
-.scan-list article strong { font-size: 13px; }
-.scan-list article time { display: block; margin-top: 4px; }
-.camera-view { width: 100%; min-height: 120px; max-height: 330px; background: #141325; border-radius: 8px; }
+.results-box { margin: 0; background: var(--soft); border: 1px solid var(--border); border-radius: 8px; padding: 9px; max-height: 310px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 12px; line-height: 1.6; }
+.stock-history { display: grid; gap: 9px; max-height: 540px; overflow: auto; }
+.stock-history article { padding: 8px; border: 1px solid var(--border); border-radius: 7px; overflow-wrap: anywhere; }
+.stock-history article strong { font-size: 13px; }
 .issue-list { padding-left: 18px; margin: 0; color: var(--warning); font-size: 12px; }
 .project-filters { align-items: end; flex-wrap: wrap; }
 .project-list { display: grid; }

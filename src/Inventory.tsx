@@ -88,6 +88,6 @@ export default function Inventory({ notify, openProject }: { notify: Notice; ope
       <Field name="Adjustment"><input type="number" autoFocus required value={delta} onChange={event => setDelta(Number(event.target.value))}/></Field><Field name="Reason"><input required maxLength={200} value={reason} onChange={event => setReason(event.target.value)}/></Field>
       {error && <p className="error-line" role="alert">{error}</p>}<div className="dialog-actions"><button className="button primary" disabled={busy}>Record adjustment</button></div>
     </form></Dialog>}
-    {history && <Dialog title={'Stock history · ' + history.item.name} close={() => setHistory(undefined)}>{history.rows.length ? <div className="scan-list">{history.rows.map(row => <article key={row.id}><strong>{row.delta > 0 ? '+' : ''}{row.delta} · {row.note}</strong><p className="small muted">{new Date(row.at).toLocaleString()} · Stock after change: {row.quantity}</p></article>)}</div> : <p className="muted">No changes recorded.</p>}</Dialog>}
+    {history && <Dialog title={'Stock history · ' + history.item.name} close={() => setHistory(undefined)}>{history.rows.length ? <div className="stock-history">{history.rows.map(row => <article key={row.id}><strong>{row.delta > 0 ? '+' : ''}{row.delta} · {row.note}</strong><p className="small muted">{new Date(row.at).toLocaleString()} · Stock after change: {row.quantity}</p></article>)}</div> : <p className="muted">No changes recorded.</p>}</Dialog>}
   </>;
 }

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-test('QR code is verified, downloadable, and decodable from an image', async ({ page }) => {
+test('styled QR code is verified and downloadable as PNG', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
@@ -20,10 +20,8 @@ test('QR code is verified, downloadable, and decodable from an image', async ({ 
     page.getByRole('button', { name: 'Download QR Code' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.png$/);
-  const path = await download.path();
-  await page.getByRole('link', { name: 'Scanner', exact: true }).click();
-  await page.getByLabel('Choose image').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: await readFile(path) });
-  await expect(page.getByText('https://example.org/new', { exact: true })).toBeVisible();
+  const png = await readFile(await download.path());
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect(errors).toEqual([]);
 });
 
@@ -168,36 +166,13 @@ test('invoice offers an editable print preview and portable draft', async ({ pag
   expect(draft.suggestedFilename()).toBe('codeform-invoice.json');
 });
 
-test('camera scanning requests permission on demand and releases its stream', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'The test uses a captured Chromium canvas as its camera fixture.');
-  await page.goto('/');
-  await expect(page.getByText('Scan verified')).toBeVisible();
-  await page.evaluate(async () => {
-    const code = document.querySelector<HTMLImageElement>('.symbol-paper img');
-    if (!code) throw new Error('No code available.');
-    await code.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 400;
-    const graphics = canvas.getContext('2d');
-    if (!graphics) throw new Error('Canvas is unavailable.');
-    let stream: MediaStream | undefined;
-    window.navigator.mediaDevices.getUserMedia = async () => {
-      document.body.dataset.cameraRequested = 'true';
-      graphics.drawImage(code, 0, 0, 400, 400);
-      stream = canvas.captureStream(12);
-      const track = stream.getVideoTracks()[0];
-      const stop = track.stop.bind(track);
-      track.stop = () => { stop(); document.body.dataset.cameraReleased = 'true'; };
-      const pulse = setInterval(() => {
-        if (track.readyState === 'ended') clearInterval(pulse);
-        else graphics.drawImage(code, 0, 0, 400, 400);
-      }, 70);
-      return stream;
-    };
-  });
-  await page.getByRole('link', { name: 'Scanner', exact: true }).click();
-  await expect(page.locator('body')).not.toHaveAttribute('data-camera-requested');
-  await page.getByRole('button', { name: 'Start camera' }).click();
-  await expect(page.getByText('https://example.com', { exact: true })).toBeVisible();
-  await expect(page.locator('body')).toHaveAttribute('data-camera-released', 'true');
+test('old scanner links fall back to the generator and the tool is absent from search', async ({ page }) => {
+  await page.goto('/#scanner');
+  await expect(page.getByRole('heading', { name: 'QR Code Generator' })).toBeVisible();
+  await page.getByRole('link', { name: 'All tools' }).click();
+  await expect(page.getByRole('heading', { name: 'All tools' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Scanner', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search tools' }).click();
+  await page.getByLabel('Tool name').fill('scanner');
+  await expect(page.getByText('No matching tools.')).toBeVisible();
 });

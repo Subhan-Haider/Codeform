@@ -2,7 +2,7 @@ import { BarcodeFormat, BinaryBitmap, HybridBinarizer, MultiFormatReader, RGBLum
 import { raster } from './files.ts';
 import type { SymbolImage } from './symbols.ts';
 
-export function readCanvas(canvas: HTMLCanvasElement) {
+function readCanvas(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (!context) throw new Error('Canvas is unavailable.');
   const { data } = context.getImageData(0, 0, canvas.width, canvas.height);

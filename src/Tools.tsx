@@ -11,7 +11,6 @@ import { designImage, templates } from './lib/design.ts';
 import { Dialog, Field, PageHeading, errorText } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
-const Scanner = lazy(() => import('./Scanner.tsx'));
 const Print = lazy(() => import('./Print.tsx'));
 type Props = { page: string; notify: Notice; navigate: (page: string) => void; openProject: (project: Project) => void; printImage?: SymbolImage };
 
@@ -192,6 +191,5 @@ export default function Tools({ page, notify, navigate, openProject, printImage 
   if (page === 'templates') return <Templates openProject={openProject} notify={notify}/>;
   if (page === 'identifiers') return <Identifiers notify={notify}/>;
   if (page === 'bulk') return <Bulk notify={notify}/>;
-  if (page === 'scanner') return <Scanner notify={notify}/>;
   return <Print image={printImage}/>;
 }

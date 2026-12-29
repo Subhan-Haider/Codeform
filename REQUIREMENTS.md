@@ -9,7 +9,6 @@
 - Store projects and templates locally. Allow opening, renaming, duplicating, favoriting, restoring via import and exporting projects.
 - Build an editable design surface with text, shapes, images and embedded codes. Provide keyboard-accessible object controls, layers, history and design exports.
 - Import structured data, validate rows, generate in a worker and export a ZIP. Prepare tiled label sheets with physical dimensions and browser printing.
-- Decode images and cameras locally, keep scan history on the device, and show decoded text without visiting destinations.
 - Build label and business document templates, inventory, tickets, coupons and membership tools in the business milestones.
 
 ## Hosted workspace
@@ -23,4 +22,4 @@
 
 ## Acceptance
 
-Local creation, design, scanning and downloads work without signup. Rejected inputs include a specific error. Scanner output remains inert. Permissions are checked at the server boundary for hosted operations. Production metrics come from real events. See TESTING.md for verification gates.
+Local creation, design and downloads work without signup. Rejected inputs include a specific error. Permissions are checked at the server boundary for hosted operations. Production metrics come from real events. See TESTING.md for verification gates.

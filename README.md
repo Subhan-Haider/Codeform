@@ -20,7 +20,6 @@ Open the loopback URL printed by Vite. For the production configuration, run `np
 - Custom identifiers, UTM links and GTIN tools.
 - Worker-based bulk SVG export from pasted rows, CSV, JSON or TXT.
 - Single-page design canvas with editable objects, keyboard positioning, drag, resize, layers, history, templates, and SVG or PNG export.
-- Image and camera scanner with local history, image rotation and contrast controls. Single-result decoding depends on the reader’s supported formats.
 - Physical-dimension print sheets, browser PDF printing, and file downloads.
 - Local inventory with SKU tracking, stock history and reusable labels. Printable invoices include discount, tax and JSON draft transfer.
 - Optional bearer-key API for stateless QR and barcode SVG generation.
