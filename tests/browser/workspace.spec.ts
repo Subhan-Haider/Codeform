@@ -55,6 +55,32 @@ test('choosing a generator type focuses its first content field', async ({ page 
   await expect(barcode).toBeFocused();
 });
 
+test('QR logo designer creates a customizable, scannable logo', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('Customize', { exact: true }).click();
+  await page.getByRole('button', { name: 'Design logo' }).click();
+  await page.getByLabel('Logo initials').fill('CF');
+  await page.getByLabel('Logo shape').selectOption('circle');
+  await page.getByLabel('Logo background').fill('#123456');
+  await expect(page.getByText('Scan verified')).toBeVisible();
+  const preview = page.getByAltText('Generated QR code');
+  const svg = decodeURIComponent((await preview.getAttribute('src'))!);
+  expect(svg).toContain('>CF</text>');
+  expect(svg).toContain('fill="#123456"');
+  await page.getByLabel('Logo initials').clear();
+  await expect(page.getByLabel('Logo initials')).toBeVisible();
+  await page.getByLabel('Logo initials').fill('Q');
+  await page.getByRole('button', { name: 'Save project' }).click();
+  await page.getByLabel('Project name').fill('Logo QR');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save project' }).click();
+  await page.getByRole('link', { name: 'My projects' }).click();
+  await page.getByRole('button', { name: /Logo QR/ }).click();
+  await page.getByText('Customize', { exact: true }).click();
+  await expect(page.getByLabel('Logo initials')).toHaveValue('Q');
+  await page.getByRole('button', { name: 'Remove logo' }).click();
+  await expect(page.getByLabel('Logo initials')).toHaveCount(0);
+});
+
 test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
   await page.goto('/');
   await page.getByText('Customize', { exact: true }).click();

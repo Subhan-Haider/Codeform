@@ -102,7 +102,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   const verified = verification?.image === image && verification?.resolution === resolution ? verification?.passed : undefined;
   const caution = isQr && appearance.margin < 4 ? 'Use a quiet zone of at least four modules.' :
     contrastRatio(colors.ink, colors.transparent ? '#ffffff' : colors.paper) < 3 ? 'Increase the contrast between the code and background.' :
-    isQr && appearance.logo && appearance.correction !== 'H' ? 'Try high error correction when using a logo.' : '';
+    isQr && (appearance.logo || appearance.logoTextEnabled) && appearance.correction !== 'H' ? 'Try high error correction when using a logo.' : '';
 
   useEffect(() => {
     if (isQr) return;
@@ -274,6 +274,29 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               </div>
               <label className="check-row"><input type="checkbox" checked={bar.options.text} onChange={event => setBarLook({ text: event.target.checked })}/> Human-readable text where supported</label>
             </>}
+            {isQr && <section className="qr-logo-editor" aria-label="QR logo">
+              <div className="spread"><h3>Logo</h3>{(appearance.logo || appearance.logoTextEnabled) && <button className="link-button subdued" disabled={preparingLogo} onClick={() => setLook({ logo: '', logoTextEnabled: false, logoText: '' })}>Remove logo</button>}</div>
+              <div className="qr-logo-actions">
+                <button className="button" disabled={preparingLogo} aria-pressed={appearance.logoTextEnabled} onClick={() => setLook({ logo: '', logoTextEnabled: true, logoText: appearance.logoText || 'A', correction: 'H' })}><Text size={16}/> Design logo</button>
+                <label className="button file-button" aria-busy={preparingLogo}><ImagePlus size={17}/> {preparingLogo ? 'Preparing logo…' : 'Upload logo'}<input type="file" aria-label="Upload logo" disabled={preparingLogo} accept={rasterImageAccept} onChange={async event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (!file) return;
+                  setPreparingLogo(true);
+                  try { setLook({ logo: await rasterFile(file), logoTextEnabled: false, logoText: '', correction: 'H' }); } catch (error) { notify(errorText(error), true); }
+                  finally { setPreparingLogo(false); }
+                }}/></label>
+              </div>
+              {appearance.logoTextEnabled && <>
+                <div className="field-pair">
+                  <Field name="Logo initials"><input maxLength={3} value={appearance.logoText} placeholder="ABC" onChange={event => setLook({ logoText: event.target.value })}/></Field>
+                  <Field name="Logo shape"><select value={appearance.logoShape} onChange={event => setLook({ logoShape: event.target.value as Appearance['logoShape'] })}><option value="rounded">Rounded</option><option value="square">Square</option><option value="circle">Circle</option></select></Field>
+                </div>
+                <div className="field-pair"><ColorField name="Logo text color" color={appearance.logoColor} change={logoColor => setLook({ logoColor })}/><ColorField name="Logo background" color={appearance.logoBackground} change={logoBackground => setLook({ logoBackground })}/></div>
+              </>}
+              {(appearance.logo || appearance.logoTextEnabled) && <Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field>}
+              <p className="small muted">Uploaded images are optimized automatically.</p>
+            </section>}
             <details className="advanced">
               <summary>Advanced settings <ChevronDown size={16}/></summary>
               <div className="detail-fields">
@@ -290,16 +313,6 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                   </div>
                   {appearance.fill !== 'solid' && <div className="field-pair"><ColorField name="Second color" color={appearance.secondary} change={secondary => setLook({ secondary })}/>{appearance.fill === 'linear' && <Field name="Gradient angle"><input type="number" min="0" max="360" value={appearance.angle} onChange={event => setLook({ angle: Number(event.target.value) })}/></Field>}</div>}
                   <div className="field-pair"><ColorField name="Finder color" color={appearance.finder || appearance.ink} change={finder => setLook({ finder })}/><Field name="Frame text"><input maxLength={30} value={appearance.frame} placeholder="Scan me" onChange={event => setLook({ frame: event.target.value })}/></Field></div>
-                  <label className="button file-button" aria-busy={preparingLogo}><ImagePlus size={17}/> {preparingLogo ? 'Preparing logo…' : 'Upload logo'}<input type="file" aria-label="Upload logo" disabled={preparingLogo} accept={rasterImageAccept} onChange={async event => {
-                    const file = event.currentTarget.files?.[0];
-                    event.currentTarget.value = '';
-                    if (!file) return;
-                    setPreparingLogo(true);
-                    try { setLook({ logo: await rasterFile(file), correction: 'H' }); } catch (error) { notify(errorText(error), true); }
-                    finally { setPreparingLogo(false); }
-                  }}/></label>
-                  <p className="small muted">Larger images are optimized automatically.</p>
-                  {appearance.logo && <div className="field-pair"><Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field><button className="button" disabled={preparingLogo} onClick={() => setLook({ logo: '' })}>Remove logo</button></div>}
                 </>}
               </div>
             </details>

@@ -1,4 +1,4 @@
-import { buildQr, clamp, defaultPayload, escapeXml } from './symbols.ts';
+import { buildQr, clamp, defaultAppearance, defaultPayload, escapeXml } from './symbols.ts';
 import { buildBarcode } from './barcode.ts';
 import type { SymbolImage } from './symbols.ts';
 
@@ -73,7 +73,7 @@ export const templates = [
 ];
 
 export function symbolFor(item: Element) {
-  if (item.kind === 'QR code') return buildQr(item.value, { ink: item.color, paper: '#ffffff', transparent: false, dots: 'square', margin: 4, correction: 'M', version: 0, fill: 'solid', secondary: item.color, angle: 0, finder: '', frame: '', logo: '', logoSize: 18 });
+  if (item.kind === 'QR code') return buildQr(item.value, { ...defaultAppearance, ink: item.color, secondary: item.color, angle: 0 });
   return buildBarcode('Code 128', item.value);
 }
 

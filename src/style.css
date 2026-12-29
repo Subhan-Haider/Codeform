@@ -480,3 +480,8 @@ summary::-webkit-details-marker { display: none; }
 
 .file-button:has(input:disabled) { opacity: .65; cursor: default; }
 .file-button input:disabled { cursor: default; }
+
+.qr-logo-editor { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 15px; margin-top: 18px; }
+.qr-logo-editor h3 { font-size: 14px; font-weight: 650; margin: 0; }
+.qr-logo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.qr-logo-actions .button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

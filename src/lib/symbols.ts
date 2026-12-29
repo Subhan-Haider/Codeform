@@ -6,6 +6,7 @@ export type Appearance = {
   margin: number; correction: 'L' | 'M' | 'Q' | 'H'; version: number;
   fill: 'solid' | 'linear' | 'radial'; secondary: string; angle: number;
   finder: string; frame: string; logo: string; logoSize: number;
+  logoTextEnabled: boolean; logoText: string; logoColor: string; logoBackground: string; logoShape: 'rounded' | 'square' | 'circle';
 };
 export type BarcodeOptions = {
   ink: string; paper: string; transparent: boolean; height: number; scale: number;
@@ -14,7 +15,7 @@ export type BarcodeOptions = {
 export type SymbolImage = { svg: string; width: number; height: number; payload: string };
 export const defaultAppearance: Appearance = {
   ink: '#191936', paper: '#ffffff', transparent: false, dots: 'square', margin: 4, correction: 'M',
-  version: 0, fill: 'solid', secondary: '#5546ea', angle: 45, finder: '', frame: '', logo: '', logoSize: 18,
+  version: 0, fill: 'solid', secondary: '#5546ea', angle: 45, finder: '', frame: '', logo: '', logoSize: 18, logoTextEnabled: false, logoText: '', logoColor: '#ffffff', logoBackground: '#191936', logoShape: 'rounded',
 };
 export const defaultBarcode: BarcodeOptions = {
   ink: '#191936', paper: '#ffffff', transparent: false, height: 20, scale: 2, margin: 12, text: true, rotate: 'N',
@@ -84,10 +85,20 @@ export function buildQr(payload: string, options = defaultAppearance): SymbolIma
   }
   const background = options.transparent ? '' : '<rect width="' + size + '" height="' + height + '" fill="' + paper + '"/>';
   let logo = '';
-  if (/^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(options.logo) && options.logo.length <= 1100000) {
+  const uploadedLogo = /^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(options.logo) && options.logo.length <= 1100000;
+  const monogram = options.logoTextEnabled ? Array.from(options.logoText).slice(0, 3).join('').trim() : '';
+  if (uploadedLogo || monogram) {
     const width = matrix.size * clamp(options.logoSize, 8, 25) / 100;
     const position = (size - width) / 2;
-    logo = '<rect x="' + (position - 0.55) + '" y="' + (position - 0.55) + '" width="' + (width + 1.1) + '" height="' + (width + 1.1) + '" rx=".65" fill="' + paper + '"/><image x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" href="' + options.logo + '"/>';
+    const backing = '<rect x="' + (position - 0.55) + '" y="' + (position - 0.55) + '" width="' + (width + 1.1) + '" height="' + (width + 1.1) + '" rx=".65" fill="' + paper + '"/>';
+    if (uploadedLogo) {
+      logo = backing + '<image x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" href="' + options.logo + '"/>';
+    } else {
+      const radius = options.logoShape === 'circle' ? width / 2 : options.logoShape === 'square' ? 0 : width * .23;
+      const fontSize = width * (monogram.length === 1 ? .62 : monogram.length === 2 ? .42 : .29);
+      logo = backing + '<rect x="' + position + '" y="' + position + '" width="' + width + '" height="' + width + '" rx="' + radius + '" fill="' + symbolColor(options.logoBackground) + '"/>' +
+        '<text x="' + size / 2 + '" y="' + (size / 2 + fontSize * .34) + '" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="' + fontSize + '" fill="' + symbolColor(options.logoColor) + '">' + escapeXml(monogram) + '</text>';
+    }
   }
   const footer = frame ? '<rect y="' + size + '" width="' + size + '" height="7" fill="' + ink + '"/><text x="' + size / 2 + '" y="' + (size + 4.65) + '" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="' + Math.min(2.8, size / (frame.length * 0.66)) + '" fill="' + paper + '">' + escapeXml(frame) + '</text>' : '';
   return {
