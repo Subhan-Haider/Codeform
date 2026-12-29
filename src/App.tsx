@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowDownToLine, ArrowUpRight, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PanelLeftClose, PanelLeftOpen, PenTool, Printer, QrCode, ReceiptText, ScanLine, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
+import { ArrowDownToLine, Barcode, Boxes, ChevronRight, CircleCheck, CircleHelp, CircleAlert, Command, Folder, Grid2X2, Hash, Layers3, LayoutTemplate, Menu, Moon, PanelLeftClose, PanelLeftOpen, PenTool, Printer, QrCode, ReceiptText, ScanLine, Search, Settings, Sun, WifiOff, X } from 'lucide-react';
 import Generator from './Generator.tsx';
 import { Dialog, PageHeading, Field } from './ui.tsx';
 import type { Project } from './lib/projects.ts';
@@ -11,27 +11,35 @@ const Inventory = lazy(() => import('./Inventory.tsx'));
 const Invoice = lazy(() => import('./Invoice.tsx'));
 
 const sections = [
-  { name: 'WORKSPACE', items: [
+  { name: 'Workspace', items: [
     { id: 'projects', label: 'My projects', icon: Folder },
     { id: 'templates', label: 'Templates', icon: LayoutTemplate },
   ] },
-  { name: 'CREATE', items: [
+  { name: 'Create', items: [
     { id: 'qr', label: 'QR code generator', icon: QrCode },
     { id: 'barcode', label: 'Barcode generator', icon: Barcode },
     { id: 'identifiers', label: 'Custom codes', icon: Hash },
     { id: 'bulk', label: 'Bulk generator', icon: Layers3 },
     { id: 'studio', label: 'Design studio', icon: PenTool },
   ] },
-  { name: 'UTILITIES', items: [
+  { name: 'Utilities', items: [
     { id: 'scanner', label: 'Scanner', icon: ScanLine },
     { id: 'print', label: 'Printing center', icon: Printer },
   ] },
-  { name: 'BUSINESS', items: [
+  { name: 'Business', items: [
     { id: 'inventory', label: 'Inventory', icon: Boxes },
     { id: 'invoice', label: 'Invoice maker', icon: ReceiptText },
   ] },
 ];
-const pages = [...sections.flatMap(item => item.items), { id: 'settings', label: 'Settings', icon: Settings }, { id: 'help', label: 'Help & documentation', icon: CircleHelp }];
+const directory = { id: 'tools', label: 'All tools', icon: Grid2X2 };
+const pages = [...sections.flatMap(item => item.items), directory, { id: 'settings', label: 'Settings', icon: Settings }, { id: 'help', label: 'Help & documentation', icon: CircleHelp }];
+const mainLinks = [
+  { id: 'qr', label: 'QR codes', icon: QrCode },
+  { id: 'barcode', label: 'Barcodes', icon: Barcode },
+  { id: 'scanner', label: 'Scanner', icon: ScanLine },
+  { id: 'projects', label: 'My projects', icon: Folder },
+  directory,
+];
 const locationPage = () => pages.find(item => item.id === location.hash.slice(1))?.id ?? 'qr';
 type Theme = 'light' | 'dark' | 'system';
 
@@ -56,7 +64,7 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [toast, setToast] = useState<{ message: string; error?: boolean }>();
   const pageMeta = pages.find(item => item.id === page)!;
-  const category = sections.find(group => group.items.some(item => item.id === page));
+  const directoryActive = page === 'tools' || (sections.some(group => group.items.some(item => item.id === page)) && !mainLinks.some(item => item.id === page));
   const match = pages.filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()));
   const notify = (message: string, error?: boolean) => setToast({ message, error });
 
@@ -123,35 +131,38 @@ export default function App() {
         <button className="icon-button mobile-dismiss" title="Close navigation" aria-label="Close navigation" onClick={() => setSidebar(false)}><X size={18}/></button>
       </div>
       <nav className="side-nav">
-        {sections.map(section => <div className="nav-section" key={section.name}>
-          <h2>{section.name}</h2>
-          {section.items.map(({ id, icon: Icon, label }) => <a className={'nav-item' + (id === page ? ' current' : '')} key={id} href={'#' + id} title={label} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={18}/><span>{label}</span>{id === page && <span className="nav-indicator"/>}</a>)}
-        </div>)}
+        {mainLinks.map(({ id, icon: Icon, label }) => <a className={'nav-item' + (id === page || (id === 'tools' && directoryActive) ? ' current' : '')} key={id} href={'#' + id} title={label} aria-current={id === page ? 'page' : undefined} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={18}/><span>{label}</span></a>)}
       </nav>
       <div className="sidebar-bottom">
         <a className={'nav-item' + (page === 'settings' ? ' current' : '')} href="#settings" title="Settings" onClick={event => { event.preventDefault(); navigate('settings'); }}><Settings size={18}/><span>Settings</span></a>
-        <a className={'nav-item' + (page === 'help' ? ' current' : '')} href="#help" title="Help & documentation" onClick={event => { event.preventDefault(); navigate('help'); }}><CircleHelp size={18}/><span>Help & docs</span><ArrowUpRight className="help-arrow" size={14}/></a>
-        <div className="local-profile"><span className="profile-icon"><Grid2X2 size={15}/></span><span><strong>Personal workspace</strong><small>Local workspace</small></span></div>
+        <a className={'nav-item' + (page === 'help' ? ' current' : '')} href="#help" title="Help & documentation" onClick={event => { event.preventDefault(); navigate('help'); }}><CircleHelp size={18}/><span>Help</span></a>
       </div>
     </aside>
 
     <div className="app-content">
       <header className="topbar">
-        <div className="breadcrumb">
+        <div className="header-start">
           <button className="icon-button mobile-menu" title="Open navigation" aria-label="Open navigation" onClick={() => setSidebar(true)}><Menu size={21}/></button>
-          <span>{category ? category.name[0] + category.name.slice(1).toLowerCase() : 'Workspace'}</span>
-          <ChevronRight size={14}/>
-          <strong>{pageMeta.label}</strong>
+          <a className="brand mobile-brand" href="#qr" aria-label="Codeform home" onClick={event => { event.preventDefault(); navigate('qr'); }}><img src="/codeform.svg" alt="" width="27" height="27"/><span>codeform</span></a>
         </div>
         <div className="topbar-actions">
           {!online && <span className="offline-badge"><WifiOff size={15}/> Offline</span>}
-          <button className="search-trigger" onClick={() => { setQuery(''); setPalette(true); }} aria-label="Search tools"><Search size={17}/><span>Search tools...</span><kbd><Command size={11}/> K</kbd></button>
+          <button className="search-trigger" onClick={() => { setQuery(''); setPalette(true); }} aria-label="Search tools"><Search size={17}/><span>Search</span><kbd><Command size={11}/> K</kbd></button>
           <button className="icon-button theme-trigger" aria-label="Toggle color theme" title="Toggle color theme" onClick={() => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Moon size={18}/> : <Sun size={18}/>}</button>
         </div>
       </header>
-      <main id="main-content" className="main-content" tabIndex={-1}>
+      <main id="main-content" className={'main-content' + (page === 'qr' || page === 'barcode' ? ' generator-page' : '')} tabIndex={-1}>
         <Suspense fallback={<div className="panel loading" role="status">Loading tool…</div>}>
           {page === 'qr' || page === 'barcode' ? <Generator key={page + editingKey} mode={page} project={project?.tool === page ? project : undefined} notify={notify} print={handlePrint} onSave={setProject}/> :
+            page === 'tools' ? <>
+              <PageHeading title="All tools" description="Find tools for codes, design, printing and business."/>
+              <div className="tool-directory">
+                {sections.map(({ name, items }) => <section className="panel directory-group" key={name}>
+                  <h2>{name}</h2>
+                  {items.map(({ id, label, icon: Icon }) => <a key={id} href={'#' + id} onClick={event => { event.preventDefault(); navigate(id); }}><Icon size={18}/>{label}<ChevronRight size={15}/></a>)}
+                </section>)}
+              </div>
+            </> :
             page === 'studio' ? <Studio key={page + editingKey} project={project?.tool === page ? project : undefined} notify={notify} onSave={setProject} print={handlePrint}/> :
             page === 'inventory' ? <Inventory notify={notify} openProject={openProject}/> :
             page === 'invoice' ? <Invoice notify={notify}/> :

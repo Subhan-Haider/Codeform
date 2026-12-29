@@ -7,7 +7,12 @@ test('QR code is verified, downloadable, and decodable from an image', async ({ 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'QR Code Generator' })).toBeVisible();
   await expect(page.getByText('Scan verified')).toBeVisible();
+  await page.getByLabel('Content type').selectOption('wifi');
+  await expect(page.getByLabel('Network name')).toBeVisible();
+  await page.getByLabel('Content type').selectOption('url');
   await page.getByLabel('Website URL').fill('https://example.org/new');
+  await expect(page.getByRole('button', { name: 'Rounded', exact: true })).toBeHidden();
+  await page.getByText('Customize', { exact: true }).click();
   await page.getByRole('button', { name: 'Rounded', exact: true }).click();
   await expect(page.getByText('Scan verified')).toBeVisible();
   const [download] = await Promise.all([
@@ -24,6 +29,7 @@ test('QR code is verified, downloadable, and decodable from an image', async ({ 
 
 test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', async ({ page }) => {
   await page.goto('/');
+  await page.getByText('Customize', { exact: true }).click();
   await page.getByText('Advanced settings', { exact: true }).click();
   const upload = page.getByLabel('Upload logo');
   await upload.setInputFiles({
@@ -57,6 +63,7 @@ test('validates barcode, saves project, and prepares print sheets', async ({ pag
   await page.getByRole('link', { name: 'My projects' }).click();
   await page.getByRole('button', { name: /Retail label/ }).click();
   await expect(page.getByLabel('Barcode value')).toHaveValue('590123412345');
+  await page.getByText('Export options', { exact: true }).click();
   await page.getByRole('button', { name: 'Open in Printing Center' }).click();
   await expect(page.getByRole('heading', { name: 'Sheet preview' })).toBeVisible();
   await page.getByLabel('Copies').fill('25');
@@ -92,7 +99,10 @@ test('studio object coordinates, undo, and project persistence', async ({ page }
 });
 
 test('bulk worker reports duplicates and exports a ZIP', async ({ page }) => {
-  await page.goto('/#bulk');
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Bulk generator' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'All tools' }).click();
+  await page.getByRole('link', { name: 'Bulk generator' }).click();
   await page.getByLabel('Values, one per line').fill('A\nB\nA');
   await page.getByRole('button', { name: 'Generate batch' }).click();
   await expect(page.getByText('2 SVG files · 1 skipped')).toBeVisible();
@@ -106,6 +116,7 @@ test('mobile navigation, theme, command search, and offline generation', async (
   await expect(page.getByRole('heading', { name: 'QR Code Generator' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.getByRole('button', { name: 'Open navigation' }).click();
+  await expect(page.getByRole('link', { name: 'All tools' })).toBeVisible();
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('combobox', { name: 'Color theme' }).selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
