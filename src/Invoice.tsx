@@ -27,19 +27,21 @@ export default function Invoice({ notify }: { notify: Notice }) {
 
   return <>
     <div className="print-interface">
-      <PageHeading title="Invoice Maker" description="Create a printable invoice with editable items, tax and discounts."><button className="button primary" disabled={!totals.money || !invoice.from.trim() || !invoice.to.trim()} onClick={() => window.print()}><Printer size={17}/> Print invoice</button></PageHeading>
-      <div className="tool-grid">
-        <section className="panel utility-panel">
+      <PageHeading title="Invoice Maker" description="Create a printable invoice with editable items, tax and discounts."/>
+      <div className="panel tool-grid tool-workspace">
+        <section className="utility-panel tool-input">
           <h2>Invoice details</h2>
           <div className="field-pair"><Field name="Invoice number"><input value={invoice.reference} maxLength={70} onChange={event => set('reference', event.target.value)}/></Field><Field name="Currency"><select value={invoice.currency} onChange={event => set('currency', event.target.value)}>{invoiceCurrencies.map(currency => <option key={currency}>{currency}</option>)}</select></Field></div>
           <div className="field-pair"><Field name="Issue date"><input type="date" value={invoice.date} onChange={event => set('date', event.target.value)}/></Field><Field name="Due date"><input type="date" value={invoice.due} onChange={event => set('due', event.target.value)}/></Field></div>
+          <h3 className="form-subheading">Billing details</h3>
           <div className="field-pair"><Field name="From"><textarea value={invoice.from} maxLength={500} onChange={event => set('from', event.target.value)}/></Field><Field name="Bill to"><textarea value={invoice.to} maxLength={500} onChange={event => set('to', event.target.value)}/></Field></div>
-          <div className="spread"><h2>Line items</h2><button className="button" disabled={invoice.lines.length >= 100} onClick={() => set('lines', [...invoice.lines, newLine()])}><Plus size={16}/> Add item</button></div>
+          <div className="spread form-subheading"><h3>Line items</h3><button className="button" disabled={invoice.lines.length >= 100} onClick={() => set('lines', [...invoice.lines, newLine()])}><Plus size={16}/> Add item</button></div>
           <div className="invoice-lines">{invoice.lines.map((line, index) => <div key={line.id} className="invoice-line">
             <div className="spread"><strong className="small">Item {index + 1}</strong><button className="icon-button" aria-label={'Remove item ' + (index + 1)} disabled={invoice.lines.length === 1} onClick={() => set('lines', invoice.lines.filter(item => item.id !== line.id))}><Trash2 size={16}/></button></div>
             <Field name={'Description ' + (index + 1)}><input value={line.description} maxLength={300} onChange={event => editLine(line.id, { description: event.target.value })}/></Field>
             <div className="field-pair"><Field name={'Quantity ' + (index + 1)}><input inputMode="decimal" value={line.quantity} maxLength={16} onChange={event => editLine(line.id, { quantity: event.target.value })}/></Field><Field name={'Unit price ' + (index + 1)}><input inputMode="decimal" value={line.price} maxLength={16} onChange={event => editLine(line.id, { price: event.target.value })}/></Field></div>
           </div>)}</div>
+          <h3 className="form-subheading">Totals and notes</h3>
           <div className="field-pair"><Field name="Discount (%)"><input inputMode="decimal" value={invoice.discount} maxLength={6} onChange={event => set('discount', event.target.value)}/></Field><Field name="Tax (%)"><input inputMode="decimal" value={invoice.tax} maxLength={6} onChange={event => set('tax', event.target.value)}/></Field></div>
           <Field name="Notes"><textarea value={invoice.note} maxLength={1200} onChange={event => set('note', event.target.value)}/></Field>
           {totals.error && <p className="error-line" role="alert">{totals.error}</p>}
@@ -55,7 +57,12 @@ export default function Invoice({ notify }: { notify: Notice }) {
             }}/></label>
           </div>
         </section>
-        <section className="panel utility-panel live-output"><h2>Invoice preview</h2>{preview()}</section>
+        <section className="utility-panel tool-output"><div className="output-inner">
+          <div className="spread"><h2>Invoice preview</h2><span className="collection-count">{invoice.currency}</span></div>
+          <div className="document-preview">{preview()}</div>
+          <button className="button primary output-action" disabled={!totals.money || !invoice.from.trim() || !invoice.to.trim()} onClick={() => window.print()}><Printer size={17}/> Print invoice</button>
+          {(!invoice.from.trim() || !invoice.to.trim()) && <p className="small muted">Add your business and customer details to print.</p>}
+        </div></section>
       </div>
     </div>
     <style>{'@page { size: A4; margin: 14mm; }'}</style>

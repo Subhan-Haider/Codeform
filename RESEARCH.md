@@ -107,3 +107,20 @@ A follow-up visual review examined Codeform in Brave at desktop and mobile viewp
 | [QRCodeChimp](https://www.qrcodechimp.com/) | Type navigation and inline visual customization support discoverability. Keep Codeform's compact mobile navigation and primary appearance options visible. Promotional overlays occluded part of its initial narrow view. |
 
 These observations describe public rendered pages and visible controls, including responsive layouts, without evaluating paid features or account-specific workflows.
+
+
+## Cross-tool interface review
+
+The follow-up review examined the public rendered browser interfaces and documentation of nine adjacent tools. Codeform's own barcode generator, batch, custom identifiers, studio, printing, inventory, invoicing, projects, templates and directory were also opened in the browser before refinement.
+
+| Tool/reference | Observed pattern | Design decision |
+| --- | --- | --- |
+| [TEC-IT](https://barcode.tec-it.com/en/) and [Shopify barcode generator](https://www.shopify.com/tools/barcode-generator) | Technical symbology categories, data input, image output and settings; Shopify uses a sparse form. | Reuse the QR code type toolbar for common symbologies, preserve every format in the selector and adapt the preview to the symbol's true aspect ratio. |
+| [RightQR bulk generator](https://rightqr.com/bulk-qr-code-generator) | Import controls and a visible output region, with spreadsheet input distinct from settings. | Give batch imports an obvious file-picker surface, summarize imported values and provide one ZIP action beside the output. |
+| [Google Campaign URL Builder](https://ga-dev-tools.google/campaign-url-builder/) and [GS1 check digit calculator](https://www.gs1.org/services/check-digit-calculator) | Explicit form labels, purpose-specific fields and a clear calculated result. | Group custom code settings and results in a shared workspace, with copy and download actions near results. |
+| [Canva label maker](https://www.canva.com/create/labels/) and [Canva editor guidance](https://www.canva.com/design-school/resources/using-and-customizing-templates/) | Design-first templates, contextual tools and a central artwork canvas. | Enlarge real template artwork and unify studio toolbar, element controls, canvas and inspector within one editor surface. |
+| [Avery Design & Print](https://www.avery.com/software/design-and-print/) | Physical label sizing, layouts, previews, and print actions. | Separate paper and label setup, show a dimensionally scaled sheet and attach print to the preview. |
+| [Zoho Inventory](https://www.zoho.com/us/inventory/help/items/items-overview.html) and [item management](https://www.zoho.com/us/inventory/help/items/item-managing.html) | Product records, inventory adjustments, stock information and low-stock filtering. | Clarify inventory status and results with real counts, a compact search toolbar and contextual actions. |
+| [Invoice Generator](https://invoice-generator.com/) | Document-first editing, clearly organized billing information, totals and a nearby output action. | Group invoice fields, retain a live paper preview, and place printing directly beneath it. |
+
+The Canva, Avery and Zoho review used public page visuals and documented editor or item management workflows; account-specific tools and paid features were not exercised. No external design assets were imported.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Bookmark, ChevronDown, Circle, CircleAlert, CircleCheck, Expand, FileImage, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Square, Text, UserRound, Wifi } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, ChevronDown, Circle, CircleAlert, CircleCheck, Expand, FileImage, Grid2X2, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Square, Text, UserRound, Wifi } from 'lucide-react';
 import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
@@ -21,6 +21,14 @@ const commonQrTypes = [
   { id: 'email', label: 'Email', icon: Mail },
   { id: 'sms', label: 'SMS', icon: MessageSquare },
   { id: 'vcard', label: 'Contact', icon: UserRound },
+];
+const commonBarcodeFormats = [
+  { id: 'Code 128', label: 'Code 128', icon: Barcode },
+  { id: 'EAN-13', label: 'EAN-13', icon: Barcode },
+  { id: 'UPC-A', label: 'UPC-A', icon: Barcode },
+  { id: 'Code 39', label: 'Code 39', icon: Barcode },
+  { id: 'Data Matrix', label: 'Data Matrix', icon: Grid2X2 },
+  { id: 'PDF417', label: 'PDF417', icon: Barcode },
 ];
 const patterns = [
   { value: 'square', label: 'Square', icon: Square },
@@ -104,6 +112,11 @@ export default function Generator({ mode, project, notify, print, onSave }: {
     const fields: Fields = id === 'url' ? { value: defaultPayload } : {};
     setQr(previous => ({ ...previous, type: id, fields }));
   }
+  function selectBarcodeFormat(label: string) {
+    const format = findBarcode(label);
+    if (!format || label === bar.format) return;
+    setBar(previous => ({ ...previous, format: format[1], value: previous.value === findBarcode(previous.format)?.[2] ? format[2] : previous.value }));
+  }
   const setField = (key: string, value: string) => setQr(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } }));
   const setLook = (update: Partial<Appearance>) => setQr(previous => ({ ...previous, appearance: { ...previous.appearance, ...update } }));
   const setBarLook = (update: Partial<BarcodeOptions>) => setBar(previous => ({ ...previous, options: { ...previous.options, ...update } }));
@@ -143,10 +156,19 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               <optgroup label="More types">{contentTypes.slice(6).map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</optgroup>
             </select>
           </label>}
+          {!isQr && <label className="content-type-select">
+            <span>Barcode format</span>
+            <select value={bar.format} onChange={event => selectBarcodeFormat(event.target.value)}>
+              {barcodeFormats.map(([, label]) => <option key={label}>{label}</option>)}
+            </select>
+          </label>}
         </div>
         <section aria-label={isQr ? 'QR content' : 'Barcode data'}>
           {isQr && <div className="type-shortcuts" role="group" aria-label="Popular QR formats">
             {commonQrTypes.map(({id, label, icon: Icon}) => <button className={type.id === id ? 'selected' : ''} key={id} aria-pressed={type.id === id} onClick={() => selectType(id)}><Icon size={19}/><span>{label}</span></button>)}
+          </div>}
+          {!isQr && <div className="type-shortcuts" role="group" aria-label="Popular symbologies">
+            {commonBarcodeFormats.map(({id, label, icon: Icon}) => <button className={bar.format === id ? 'selected' : ''} key={id} aria-pressed={bar.format === id} onClick={() => selectBarcodeFormat(id)}><Icon size={19}/><span>{label}</span></button>)}
           </div>}
           {isQr ? <>
             <div className="content-fields">
@@ -164,10 +186,6 @@ export default function Generator({ mode, project, notify, print, onSave }: {
               {type.hosted && type.id !== 'url' && <p className="small muted">This code links to content hosted elsewhere.</p>}
             </div>
           </> : <div className="content-fields">
-            <Field name="Barcode format"><select value={bar.format} onChange={event => {
-              const format = findBarcode(event.target.value)!;
-              setBar(previous => ({ ...previous, format: format[1], value: previous.value === findBarcode(previous.format)?.[2] ? format[2] : previous.value }));
-            }}>{barcodeFormats.map(([, label]) => <option key={label}>{label}</option>)}</select></Field>
             <Field name="Barcode value"><input value={bar.value} onChange={event => setBar(previous => ({ ...previous, value: event.target.value }))} maxLength={2048}/></Field>
             {/^(EAN|UPC|ITF-14|GS1)/.test(bar.format) && <p className="muted small">Use your assigned GTIN for retail.</p>}
           </div>}
@@ -179,16 +197,16 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         <div className="preview-inner">
           <div className="preview-heading"><h2>Live preview</h2><button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button></div>
           <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
-            <div className="symbol-frame">
+            <div className="symbol-frame" style={!isQr && image ? { aspectRatio: image.width / image.height, maxWidth: Math.min(360, 220 * image.width / image.height) } : undefined}>
               <div className={'symbol-paper' + (colors.transparent ? ' checker' : '')}>
-                {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty"><QrCode size={35}/> <span>Waiting for valid data</span></div>}
+                {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty">{isQr ? <QrCode size={35}/> : <Barcode size={35}/>} <span>{!isQr && !encoder && !encoderError ? 'Loading barcode preview…' : 'Waiting for valid data'}</span></div>}
               </div>
             </div>
           </div>
           <div className="preview-status" aria-live="polite">
             {image && verified === true ? <><CircleCheck size={16} className="good"/><strong>Scan verified</strong></> :
               image && verified === false ? <><CircleAlert size={17} className="warn"/><span>Software could not verify this code.</span></> :
-                <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : 'Enter valid data to test readability.'}</span></>}
+                <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : !isQr && !encoder && !encoderError ? 'Preparing barcode generator…' : 'Enter valid data to test readability.'}</span></>}
           </div>
           {caution && <div className="preview-warning"><CircleAlert size={15}/>{caution}</div>}
           <div className="preview-export">

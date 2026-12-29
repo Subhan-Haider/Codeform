@@ -283,7 +283,7 @@ summary::-webkit-details-marker { display: none; }
   .field input:not([type="checkbox"], [type="color"], [type="file"]), .field textarea, .field select, .color-input,
   .generator-content .content-fields .field input:not([type="checkbox"]), .generator-content .content-fields .field select { min-height: 44px; font-size: 16px; }
   .heading-actions .button { min-height: 44px; font-size: 12px; }
-  .generator-save { width: 44px; }
+  .generator-save { width: auto; }
   .pattern-grid button { min-height: 44px; }
   .dialog-inner { padding: 18px; }
   .dialog-actions { flex-wrap: wrap; }
@@ -341,4 +341,33 @@ summary::-webkit-details-marker { display: none; }
   .preview-heading { margin-bottom: 8px; }
   .preview-status { min-height: 32px; }
   .preview-export { margin-bottom: 8px; }
+}
+
+/* Directory groups follow the task hierarchy, with compact descriptive rows. */
+.tool-directory { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "create workspace" "create utilities" "create business"; padding: 0; align-items: stretch; }
+.directory-create { grid-area: create; border-right: 1px solid var(--border); }
+.directory-workspace { grid-area: workspace; }
+.directory-utilities { grid-area: utilities; border-top: 1px solid var(--border); }
+.directory-business { grid-area: business; border-top: 1px solid var(--border); }
+.tool-directory .directory-group { padding: 20px; border-left: 0; }
+.directory-group h2 { margin: 0 8px 12px; font-size: 17px; }
+.directory-group a { min-height: 62px; padding: 10px 8px; }
+.directory-icon { width: 42px; height: 42px; background: var(--accent-soft); color: var(--accent); flex: none; }
+.directory-copy { display: grid; gap: 3px; min-width: 0; }
+.directory-copy strong { font-size: 14px; font-weight: 650; }
+.directory-copy small { font-size: 12px; color: var(--muted); font-weight: 450; line-height: 1.4; }
+.settings-heading { display: flex; align-items: center; gap: 9px; }
+.settings-heading svg { color: var(--accent); }
+.barcode-stage .symbol-frame { width: min(360px, calc(100% - 36px)); }
+@media (max-width: 650px) {
+  .tool-directory { grid-template-columns: minmax(0, 1fr); grid-template-areas: "create" "workspace" "utilities" "business"; }
+  .tool-directory .directory-group { padding: 16px; }
+  .directory-create { border-right: 0; border-top: 0 !important; }
+  .directory-workspace { border-top: 1px solid var(--border); }
+  .directory-group a { min-height: 58px; }
+  .barcode-stage .symbol-frame { width: min(300px, calc(100% - 24px)); }
+}
+
+@media (max-width: 570px) {
+  .generator-save { width: 44px; }
 }

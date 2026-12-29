@@ -11,23 +11,23 @@ const Inventory = lazy(() => import('./Inventory.tsx'));
 const Invoice = lazy(() => import('./Invoice.tsx'));
 
 const sections = [
-  { name: 'Workspace', items: [
-    { id: 'projects', label: 'My projects', icon: Folder },
-    { id: 'templates', label: 'Templates', icon: LayoutTemplate },
-  ] },
   { name: 'Create', items: [
-    { id: 'qr', label: 'QR code generator', icon: QrCode },
-    { id: 'barcode', label: 'Barcode generator', icon: Barcode },
-    { id: 'identifiers', label: 'Custom codes', icon: Hash },
-    { id: 'bulk', label: 'Bulk generator', icon: Layers3 },
-    { id: 'studio', label: 'Design studio', icon: PenTool },
+    { id: 'qr', label: 'QR code generator', description: 'Create scannable links and text', icon: QrCode },
+    { id: 'barcode', label: 'Barcode generator', description: 'Generate retail and asset codes', icon: Barcode },
+    { id: 'identifiers', label: 'Custom codes', description: 'Identifiers, links and check digits', icon: Hash },
+    { id: 'bulk', label: 'Bulk generator', description: 'Create codes from a list', icon: Layers3 },
+    { id: 'studio', label: 'Design studio', description: 'Edit labels and artwork', icon: PenTool },
+  ] },
+  { name: 'Workspace', items: [
+    { id: 'projects', label: 'My projects', description: 'Reopen and organize saved work', icon: Folder },
+    { id: 'templates', label: 'Templates', description: 'Start with a prebuilt design', icon: LayoutTemplate },
   ] },
   { name: 'Utilities', items: [
-    { id: 'print', label: 'Printing center', icon: Printer },
+    { id: 'print', label: 'Printing center', description: 'Arrange artwork on paper', icon: Printer },
   ] },
   { name: 'Business', items: [
-    { id: 'inventory', label: 'Inventory', icon: Boxes },
-    { id: 'invoice', label: 'Invoice maker', icon: ReceiptText },
+    { id: 'inventory', label: 'Inventory', description: 'Manage products and stock', icon: Boxes },
+    { id: 'invoice', label: 'Invoice maker', description: 'Create printable invoices', icon: ReceiptText },
   ] },
 ];
 const directory = { id: 'tools', label: 'All tools', icon: Grid2X2 };
@@ -153,9 +153,9 @@ export default function App() {
             page === 'tools' ? <>
               <PageHeading title="All tools" description="Find tools for codes, design, printing and business."/>
               <div className="panel tool-directory">
-                {sections.map(({ name, items }) => <section className="directory-group" key={name}>
+                {sections.map(({ name, items }) => <section className={'directory-group directory-' + name.toLowerCase()} key={name}>
                   <h2>{name}</h2>
-                  {items.map(({ id, label, icon: Icon }) => <a key={id} href={'#' + id} onClick={event => { event.preventDefault(); navigate(id); }}><span className="directory-icon"><Icon size={19}/></span><span>{label}</span><ChevronRight size={16}/></a>)}
+                  {items.map(({ id, label, description, icon: Icon }) => <a key={id} href={'#' + id} aria-label={label} onClick={event => { event.preventDefault(); navigate(id); }}><span className="directory-icon"><Icon size={19}/></span><span className="directory-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={16}/></a>)}
                 </section>)}
               </div>
             </> :
@@ -164,7 +164,7 @@ export default function App() {
             page === 'invoice' ? <Invoice notify={notify}/> :
             page === 'settings' ? <>
               <PageHeading title="Settings" description="Set up this browser’s Codeform workspace."/>
-              <section className="panel utility-panel settings-panel"><h2>Appearance</h2><Field name="Color theme"><select value={theme} onChange={event => setTheme(event.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></Field><h2>Local storage</h2><p className="muted">Saved projects are stored in this browser. Export project files from My projects to keep a backup.</p><button className="button" onClick={() => navigate('projects')}><Folder size={17}/> Open projects</button></section>
+              <section className="panel utility-panel settings-panel"><h2 className="settings-heading"><Sun size={19}/> Appearance</h2><Field name="Color theme"><select value={theme} onChange={event => setTheme(event.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></Field><h2 className="settings-heading"><Folder size={19}/> Local storage</h2><p className="muted">Saved projects are stored in this browser. Export project files from My projects to keep a backup.</p><button className="button" onClick={() => navigate('projects')}><Folder size={17}/> Open projects</button></section>
             </> : page === 'help' ? <>
               <PageHeading title="Help & documentation" description="Create, check and export codes from your local workspace."/>
               <section className="panel utility-panel help-panel">

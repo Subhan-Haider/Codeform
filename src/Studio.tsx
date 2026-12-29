@@ -140,54 +140,56 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
   }
 
   return <>
-    <PageHeading title="Design Studio" description="Build editable labels and cards with text, artwork and scannable codes."><button className="button" onClick={() => showSave(true)}><Bookmark size={17}/> Save project</button></PageHeading>
-    <div className="panel studio-toolbar">
-      <div className="row"><button className="icon-button" title="Undo" aria-label="Undo" disabled={!past.length} onClick={undo}><Undo2 size={18}/></button><button className="icon-button" title="Redo" aria-label="Redo" disabled={!future.length} onClick={redo}><Redo2 size={18}/></button><label className="check-row"><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)}/> Snap to grid</label></div>
-      <div className="row"><Field name="Export format"><select value={format} onChange={event => setFormat(event.target.value)}><option value="svg">SVG</option><option value="png">PNG</option></select></Field><button className="button" onClick={() => print(validArtwork)}><Printer size={16}/> Print</button><button className="button primary" onClick={() => void exportSymbol(validArtwork, format, Math.max(design.width, design.height) * 2, name.replace(/[^a-z\d]+/gi, '-').toLowerCase() || 'design').catch(error => notify(errorText(error), true))}><Download size={16}/> Export</button></div>
-    </div>
-    <div className="studio-grid">
-      <aside className="panel utility-panel studio-elements"><h2>Elements</h2>
-        {buttons.map(({ kind, icon: Icon }) => <button key={kind} className="button" onClick={() => add(kind)}><Icon size={16}/> {kind}</button>)}
-        <label className="button file-button"><ImagePlus size={16}/> Image<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
-          const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
-          try { add('Image', await rasterFile(file)); } catch (error) { notify(errorText(error), true); }
-        }}/></label>
-        <h2>Layers</h2>
-        <div className="layer-list">{[...design.elements].reverse().map(item => <div key={item.id} className={item.id === selected ? 'selected-layer' : ''}>
-          <button className="layer-select" onClick={() => setSelected(item.id)}>{item.kind}</button><button className="icon-button" title={item.hidden ? 'Show layer' : 'Hide layer'} aria-label={item.hidden ? 'Show layer' : 'Hide layer'} onClick={() => update(item, { hidden: !item.hidden })}>{item.hidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
-        </div>)}</div>
-      </aside>
-      <section className="panel studio-stage">
-        <div className="studio-viewport">
-          <div className="studio-canvas-wrap" style={{ width: zoom + '%', minWidth: zoom > 100 ? zoom + '%' : undefined }}>
-            <svg ref={canvas} className="editor-canvas" tabIndex={0} aria-label="Design canvas. Use arrow keys to move the selected object." viewBox={'0 0 ' + design.width + ' ' + design.height} onPointerMove={move} onPointerUp={() => finish()} onPointerCancel={() => finish(true)} onPointerDown={() => setSelected('')}>
-              <rect width="100%" height="100%" fill={design.background}/>
-              {design.elements.filter(item => !item.hidden).map(item => <g key={item.id} transform={'translate(' + item.x + ' ' + item.y + ') rotate(' + item.rotation + ' ' + item.w / 2 + ' ' + item.h / 2 + ')'}>
-                <g style={{ cursor: item.locked ? 'default' : 'move' }} onPointerDown={event => start(event, item)}><rect width={item.w} height={item.h} fill="transparent"/><g dangerouslySetInnerHTML={{ __html: drawing(item) }}/></g>
-                {selected === item.id && <><rect width={item.w} height={item.h} fill="none" stroke="var(--accent)" strokeWidth="1.4" strokeDasharray={item.locked ? '4 2' : undefined} pointerEvents="none"/>{!item.locked && <rect x={item.w - 4} y={item.h - 4} width="8" height="8" fill="#ffffff" stroke="var(--accent)" cursor="nwse-resize" onPointerDown={event => start(event, item, true)}/>}</>}
-              </g>)}
-            </svg>
-            {!design.elements.length && <button className="button canvas-empty" onClick={() => add('Text')}><Plus size={18}/> Add your first element</button>}
+    <PageHeading title="Design Studio" description="Build editable labels and cards with text, artwork and scannable codes."><button className="button studio-save" aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button></PageHeading>
+    <div className="panel studio-workspace">
+      <div className="studio-toolbar">
+        <div className="row"><button className="icon-button" title="Undo" aria-label="Undo" disabled={!past.length} onClick={undo}><Undo2 size={18}/></button><button className="icon-button" title="Redo" aria-label="Redo" disabled={!future.length} onClick={redo}><Redo2 size={18}/></button><label className="check-row"><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)}/> Snap to grid</label></div>
+        <div className="row"><Field name="Export format"><select value={format} onChange={event => setFormat(event.target.value)}><option value="svg">SVG</option><option value="png">PNG</option></select></Field><button className="button" onClick={() => print(validArtwork)}><Printer size={16}/> Print</button><button className="button primary" onClick={() => void exportSymbol(validArtwork, format, Math.max(design.width, design.height) * 2, name.replace(/[^a-z\d]+/gi, '-').toLowerCase() || 'design').catch(error => notify(errorText(error), true))}><Download size={16}/> Export</button></div>
+      </div>
+      <div className="studio-grid">
+        <aside className="utility-panel studio-elements"><h2>Elements</h2>
+          {buttons.map(({ kind, icon: Icon }) => <button key={kind} className="button" onClick={() => add(kind)}><Icon size={16}/> {kind}</button>)}
+          <label className="button file-button"><ImagePlus size={16}/> Image<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
+            const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
+            try { add('Image', await rasterFile(file)); } catch (error) { notify(errorText(error), true); }
+          }}/></label>
+          <h2>Layers</h2>
+          <div className="layer-list">{!design.elements.length && <p className="small muted layer-empty">Add an element to begin.</p>}{[...design.elements].reverse().map(item => <div key={item.id} className={item.id === selected ? 'selected-layer' : ''}>
+            <button className="layer-select" onClick={() => setSelected(item.id)}>{item.kind}</button><button className="icon-button" title={item.hidden ? 'Show layer' : 'Hide layer'} aria-label={item.hidden ? 'Show layer' : 'Hide layer'} onClick={() => update(item, { hidden: !item.hidden })}>{item.hidden ? <EyeOff size={14}/> : <Eye size={14}/>}</button>
+          </div>)}</div>
+        </aside>
+        <section className="studio-stage">
+          <div className="studio-viewport">
+            <div className="studio-canvas-wrap" style={{ width: zoom + '%', minWidth: zoom > 100 ? zoom + '%' : undefined, maxWidth: zoom <= 100 ? 'calc((var(--stage-height) - 2 * var(--stage-padding)) * ' + (design.width / design.height * zoom / 100) + ')' : undefined }}>
+              <svg ref={canvas} className="editor-canvas" tabIndex={0} aria-label="Design canvas. Use arrow keys to move the selected object." viewBox={'0 0 ' + design.width + ' ' + design.height} onPointerMove={move} onPointerUp={() => finish()} onPointerCancel={() => finish(true)} onPointerDown={() => setSelected('')}>
+                <rect width="100%" height="100%" fill={design.background}/>
+                {design.elements.filter(item => !item.hidden).map(item => <g key={item.id} transform={'translate(' + item.x + ' ' + item.y + ') rotate(' + item.rotation + ' ' + item.w / 2 + ' ' + item.h / 2 + ')'}>
+                  <g style={{ cursor: item.locked ? 'default' : 'move' }} onPointerDown={event => start(event, item)}><rect width={item.w} height={item.h} fill="transparent"/><g dangerouslySetInnerHTML={{ __html: drawing(item) }}/></g>
+                  {selected === item.id && <><rect width={item.w} height={item.h} fill="none" stroke="var(--accent)" strokeWidth="1.4" strokeDasharray={item.locked ? '4 2' : undefined} pointerEvents="none"/>{!item.locked && <rect x={item.w - 4} y={item.h - 4} width="8" height="8" fill="#ffffff" stroke="var(--accent)" cursor="nwse-resize" onPointerDown={event => start(event, item, true)}/>}</>}
+                </g>)}
+              </svg>
+              {!design.elements.length && <button className="button canvas-empty" onClick={() => add('Text')}><Plus size={18}/> Add your first element</button>}
+            </div>
           </div>
-        </div>
-        <div className="studio-footer"><span>{design.width} × {design.height} px</span><label>Zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[50, 75, 100, 125, 150, 200].map(value => <option key={value} value={value}>{value}%</option>)}</select></label></div>
-      </section>
-      <aside className="panel utility-panel studio-properties">
-        <h2>{active ? active.kind + ' properties' : 'Canvas settings'}</h2>
-        {active ? <>
-          <div className="row"><button className="icon-button" aria-label="Move forward" title="Move forward" onClick={() => reorder(1)}><ArrowUp size={16}/></button><button className="icon-button" aria-label="Move backward" title="Move backward" onClick={() => reorder(-1)}><ArrowDown size={16}/></button><button className="icon-button" title="Duplicate" aria-label="Duplicate" onClick={duplicate}><Copy size={16}/></button><button className="icon-button" aria-label={active.locked ? 'Unlock' : 'Lock'} title={active.locked ? 'Unlock' : 'Lock'} onClick={() => update(active, { locked: !active.locked })}>{active.locked ? <Unlock size={16}/> : <Lock size={16}/>}</button><button className="icon-button" aria-label="Delete element" title="Delete element" disabled={active.locked} onClick={remove}><Trash2 size={16}/></button></div>
-          <fieldset disabled={active.locked} className="property-fields">
-            <div className="field-pair">{(['x', 'y', 'w', 'h', 'rotation'] as const).map(key => <Field name={{x: 'X', y: 'Y', w: 'Width', h: 'Height', rotation: 'Rotation'}[key]} key={key}><input type="number" value={active[key]} onChange={event => update(active, { [key]: clamp(Number(event.target.value), key === 'w' || key === 'h' ? 8 : -3000, 3000) })}/></Field>)}</div>
-            {['Text', 'QR code', 'Barcode'].includes(active.kind) && <Field name={active.kind === 'Text' ? 'Text' : 'Encoded value'}><textarea value={active.value} maxLength={3500} onChange={event => update(active, { value: event.target.value })}/></Field>}
-            {active.kind === 'Text' && <Field name="Font size"><input type="number" min="8" max="240" value={active.size} onChange={event => update(active, { size: clamp(Number(event.target.value), 8, 240) })}/></Field>}
-            {!['Image', 'Barcode'].includes(active.kind) && <ColorField name="Color" color={active.color} change={color => update(active, { color })}/>}
-          </fieldset>
-        </> : <>
-          <Field name="Width (px)"><input type="number" key={'w' + design.width} defaultValue={design.width} min="64" max="2400" onBlur={event => commit({ ...design, width: clamp(Number(event.target.value), 64, 2400) })}/></Field>
-          <Field name="Height (px)"><input type="number" key={'h' + design.height} defaultValue={design.height} min="64" max="2400" onBlur={event => commit({ ...design, height: clamp(Number(event.target.value), 64, 2400) })}/></Field>
-          <ColorField name="Canvas background" color={design.background} change={background => commit({ ...design, background })}/>
-        </>}
-      </aside>
+          <div className="studio-footer"><span>{design.width} × {design.height} px</span><label>Zoom <select value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[50, 75, 100, 125, 150, 200].map(value => <option key={value} value={value}>{value}%</option>)}</select></label></div>
+        </section>
+        <aside className="utility-panel studio-properties">
+          <h2>{active ? active.kind + ' properties' : 'Canvas settings'}</h2>
+          {active ? <>
+            <div className="row"><button className="icon-button" aria-label="Move forward" title="Move forward" onClick={() => reorder(1)}><ArrowUp size={16}/></button><button className="icon-button" aria-label="Move backward" title="Move backward" onClick={() => reorder(-1)}><ArrowDown size={16}/></button><button className="icon-button" title="Duplicate" aria-label="Duplicate" onClick={duplicate}><Copy size={16}/></button><button className="icon-button" aria-label={active.locked ? 'Unlock' : 'Lock'} title={active.locked ? 'Unlock' : 'Lock'} onClick={() => update(active, { locked: !active.locked })}>{active.locked ? <Unlock size={16}/> : <Lock size={16}/>}</button><button className="icon-button" aria-label="Delete element" title="Delete element" disabled={active.locked} onClick={remove}><Trash2 size={16}/></button></div>
+            <fieldset disabled={active.locked} className="property-fields">
+              <div className="field-pair">{(['x', 'y', 'w', 'h', 'rotation'] as const).map(key => <Field name={{x: 'X', y: 'Y', w: 'Width', h: 'Height', rotation: 'Rotation'}[key]} key={key}><input type="number" value={active[key]} onChange={event => update(active, { [key]: clamp(Number(event.target.value), key === 'w' || key === 'h' ? 8 : -3000, 3000) })}/></Field>)}</div>
+              {['Text', 'QR code', 'Barcode'].includes(active.kind) && <Field name={active.kind === 'Text' ? 'Text' : 'Encoded value'}><textarea value={active.value} maxLength={3500} onChange={event => update(active, { value: event.target.value })}/></Field>}
+              {active.kind === 'Text' && <Field name="Font size"><input type="number" min="8" max="240" value={active.size} onChange={event => update(active, { size: clamp(Number(event.target.value), 8, 240) })}/></Field>}
+              {!['Image', 'Barcode'].includes(active.kind) && <ColorField name="Color" color={active.color} change={color => update(active, { color })}/>}
+            </fieldset>
+          </> : <>
+            <Field name="Width (px)"><input type="number" key={'w' + design.width} defaultValue={design.width} min="64" max="2400" onBlur={event => commit({ ...design, width: clamp(Number(event.target.value), 64, 2400) })}/></Field>
+            <Field name="Height (px)"><input type="number" key={'h' + design.height} defaultValue={design.height} min="64" max="2400" onBlur={event => commit({ ...design, height: clamp(Number(event.target.value), 64, 2400) })}/></Field>
+            <ColorField name="Canvas background" color={design.background} change={background => commit({ ...design, background })}/>
+          </>}
+        </aside>
+      </div>
     </div>
     {save && <Dialog title="Save design" close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
   </>;

@@ -1,5 +1,5 @@
 import { lazy, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, Barcode, Check, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Star, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Barcode, Check, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Search, Star, Trash2 } from 'lucide-react';
 import { importRows, makeIdentifiers, utmLink, validateGtin } from './lib/batch.ts';
 import type { BatchRequest, BatchResponse } from './batch.worker.ts';
 import { barcodeFormats, checkDigit } from './lib/symbols.ts';
@@ -34,9 +34,10 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
   const results = projects.filter(project => (!favorites || project.favorite) && project.name.toLowerCase().includes(search.trim().toLowerCase()));
   return <>
     <PageHeading title="My projects" description="Open, organize and back up designs and codes saved on this device."><button className="button primary" onClick={() => navigate('qr')}><Plus size={17}/> New code</button></PageHeading>
-    <section className="panel utility-panel">
+    <section className="panel utility-panel collection-panel">
+      <div className="spread collection-heading"><h2>Saved projects</h2><span className="collection-count">{results.length} {results.length === 1 ? 'project' : 'projects'}</span></div>
       <div className="spread project-filters">
-        <Field name="Search projects"><input placeholder="Project name" value={search} onChange={event => setSearch(event.target.value)}/></Field>
+        <Field name="Search projects"><span className="input-icon"><Search size={16}/><input placeholder="Project name" value={search} onChange={event => setSearch(event.target.value)}/></span></Field>
         <div className="row"><button className={'button' + (favorites ? ' active' : '')} aria-pressed={favorites} onClick={() => setFavorites(current => !current)}><Star size={16}/> Favorites</button>
           <label className="button file-button"><FileUp size={16}/> Import<input type="file" accept=".json,application/json" onChange={async event => {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
@@ -50,7 +51,7 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
         <div className="project-list">{results.map(item => {
           const Icon = item.tool === 'qr' ? QrCode : item.tool === 'barcode' ? Barcode : LayoutTemplate;
           return <article key={item.id} className="project-row">
-            <button className="project-open" onClick={() => openProject(item)}><span className="section-icon"><Icon size={18}/></span><span><strong>{item.name}</strong><small>{new Date(item.updated).toLocaleDateString()}</small></span></button>
+            <button className="project-open" onClick={() => openProject(item)}><span className="section-icon"><Icon size={18}/></span><span><strong>{item.name}</strong><small>{item.tool === 'qr' ? 'QR code' : item.tool === 'barcode' ? 'Barcode' : 'Design'} · {new Date(item.updated).toLocaleDateString()}</small></span></button>
             <div className="row project-actions"><button className="icon-button" aria-label={item.favorite ? 'Remove favorite' : 'Favorite'} title={item.favorite ? 'Remove favorite' : 'Favorite'} onClick={() => void update(() => putProject({ ...item, favorite: !item.favorite }), item.favorite ? 'Removed from favorites.' : 'Added to favorites.')}><Star size={16} fill={item.favorite ? 'currentColor' : 'none'}/></button>
               <button className="link-button" onClick={() => { setRename(item); setName(item.name); }}>Rename</button>
               <button className="icon-button" aria-label="Duplicate project" title="Duplicate project" onClick={() => void update(() => putProject(newProject(item.tool, item.data, item.name + ' copy')), 'Project duplicated.')}><Copy size={16}/></button>
@@ -75,7 +76,7 @@ function Templates({ openProject, notify }: Pick<Props, 'openProject' | 'notify'
   return <><PageHeading title="Templates" description="Start with an editable layout for a product, table, asset or business card."/>
     <div className="template-grid">{templates.map(template => <article className="panel template-card" key={template.name}>
       <div className={'template-art tone-' + template.tone}><img src={svgUrl(designImage(template.design()).svg)} alt={template.name + ' preview'}/></div>
-      <div className="template-copy"><span className="small muted">{template.category}</span><h2>{template.name}</h2><button className="link-button" onClick={async () => {
+      <div className="template-copy"><span className="small muted">{template.category}</span><h2>{template.name}</h2><button className="button template-use" onClick={async () => {
         const item = newProject('studio', template.design(), template.name);
         try { await putProject(item); openProject(item); } catch (error) { notify(errorText(error), true); }
       }}>Use template <ArrowRight size={15}/></button></div>
@@ -109,8 +110,9 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
     } catch (error) { setResult([]); setError(errorText(error)); }
   }
   return <><PageHeading title="Custom Code Generator" description="Create identifiers, add campaign parameters, or check a GTIN."/>
-    <div className="tool-grid">
-      <section className="panel utility-panel">
+    <div className="panel tool-grid tool-workspace">
+      <section className="utility-panel tool-input">
+        <h2>Generator settings</h2>
         <div className="segmented-control" aria-label="Custom code tools">{tabs.map(([id, label]) => <button className={'button' + (tool === id ? ' active' : '')} aria-pressed={tool === id} key={id} onClick={() => { setTool(id); setResult([]); setError(''); setValue(''); }}>{label}</button>)}</div>
         <form className="utility-form" onSubmit={event => { event.preventDefault(); generate(); }}>
           {tool === 'codes' ? <>
@@ -124,9 +126,9 @@ function Identifiers({ notify }: Pick<Props, 'notify'>) {
         </form>
         {error && <p className="error-line" role="alert">{error}</p>}
       </section>
-      <section className="panel utility-panel"><div className="spread"><h2>Results</h2><span className="small muted">{result.length ? result.length + ' generated' : ''}</span></div>
-        {result.length ? <><pre className="results-box">{result.join('\n')}</pre><div className="row"><button className="button" onClick={() => void navigator.clipboard.writeText(result.join('\n')).then(() => notify('Copied.'), error => notify(errorText(error), true))}><Copy size={16}/> Copy</button><button className="button" onClick={() => download(result.join('\n'), 'codeform-results.txt')}><ArrowDownToLine size={16}/> Download TXT</button></div></> : <div className="tool-dropzone"><Hash size={35}/><p>Generated values will appear here.</p></div>}
-      </section>
+      <section className="utility-panel tool-output"><div className="output-inner"><div className="spread"><h2>Results</h2><span className="small muted">{result.length ? result.length + ' generated' : ''}</span></div>
+        {result.length ? <><pre className="results-box">{result.join('\n')}</pre><div className="row"><button className="button" onClick={() => void navigator.clipboard.writeText(result.join('\n')).then(() => notify('Copied.'), error => notify(errorText(error), true))}><Copy size={16}/> Copy</button><button className="button" onClick={() => download(result.join('\n'), 'codeform-results.txt')}><ArrowDownToLine size={16}/> Download TXT</button></div></> : <div className="tool-dropzone"><Hash size={35}/><strong>Ready to generate</strong><p>Generated values will appear here.</p></div>}
+      </div></section>
     </div>
   </>;
 }
@@ -165,9 +167,9 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
     instance.postMessage({ values, type, format, name } satisfies BatchRequest);
   }
   return <><PageHeading title="Bulk Generator" description="Generate up to 1,000 codes from one list and download them together."/>
-    <div className="tool-grid">
-      <section className="panel utility-panel"><h2>Batch data</h2>
-        <label className="button file-button"><FileUp size={17}/> Import CSV, JSON or TXT<input disabled={running} type="file" accept=".csv,.json,.txt" onChange={async event => {
+    <div className="panel tool-grid tool-workspace">
+      <section className="utility-panel tool-input"><div className="spread"><h2>Batch data</h2><span className="collection-count" aria-live="polite">{values.length} values</span></div>
+        <label className="button file-button batch-import"><FileUp size={19}/> Import CSV, JSON or TXT<input disabled={running} type="file" accept=".csv,.json,.txt" onChange={async event => {
           const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
           try {
             if (file.size > 2_000_000) throw new Error('The import must be under 2 MB.');
@@ -177,16 +179,18 @@ function Bulk({ notify }: Pick<Props, 'notify'>) {
         }}/></label>
         {rows ? <><div className="field-pair"><Field name="Column"><select value={column} disabled={running} onChange={event => setColumn(Number(event.target.value))}>{Array.from({ length: Math.min(columns, 100) }, (_, index) => <option key={index} value={index}>{header ? rows[0]?.[index] || 'Column ' + (index + 1) : 'Column ' + (index + 1)}</option>)}</select></Field><button className="button" disabled={running} onClick={() => { setRows(undefined); setColumn(0); setHeader(false); }}>Clear import</button></div><label className="check-row"><input type="checkbox" checked={header} disabled={running} onChange={event => setHeader(event.target.checked)}/> First row contains headers</label></> :
           <Field name="Values, one per line"><textarea value={source} disabled={running} placeholder={'https://example.com/menu\nhttps://example.com/contact'} maxLength={2_000_000} onChange={event => setSource(event.target.value)}/></Field>}
+        {rows && <div className="batch-sample"><strong>Imported values</strong><ul>{values.slice(0, 4).map((value, index) => <li key={index}>{value}</li>)}</ul>{values.length > 4 && <span className="small muted">+ {values.length - 4} more</span>}</div>}
+        <h3 className="form-subheading">Output settings</h3>
         <div className="field-pair"><Field name="Code type"><select disabled={running} value={type} onChange={event => setType(event.target.value as typeof type)}><option value="qr">QR code</option><option value="barcode">Barcode</option></select></Field><Field name="Filename prefix"><input value={name} disabled={running} maxLength={50} onChange={event => setName(event.target.value)}/></Field></div>
         {type === 'barcode' && <Field name="Barcode format"><select disabled={running} value={format} onChange={event => setFormat(event.target.value)}>{barcodeFormats.map(([, label]) => <option key={label}>{label}</option>)}</select></Field>}
-        <div className="row"><button className="button primary" disabled={running || !values.length} onClick={start}>Generate batch</button>{running && <button className="button" onClick={stop}>Cancel</button>}<span className="small muted">{values.length} values</span></div>
+        <div className="row"><button className="button primary" disabled={running || !values.length} onClick={start}>Generate batch</button>{running && <button className="button" onClick={stop}>Cancel</button>}</div>
         {error && <p className="error-line" role="alert">{error}</p>}
       </section>
-      <section className="panel utility-panel"><h2>Batch output</h2>
+      <section className="utility-panel tool-output"><div className="output-inner"><h2>Batch output</h2>
         {running && <><progress value={progress} max={values.length}/><p role="status">Processed {progress} of {values.length} values</p></>}
-        {result ? <><p><Check size={17} className="good"/> {result.count} SVG files · {result.issues.length} skipped</p><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
+        {result ? <><p className="batch-result"><Check size={17} className="good"/> <strong>{result.count} SVG files · {result.issues.length} skipped</strong></p><button className="button primary" onClick={() => download(result.file, 'codeform-batch.zip')}><ArrowDownToLine size={16}/> Download ZIP</button><button className="button" onClick={() => download([csvRow(['Issue']), ...result.issues.map(issue => csvRow([issue]))].join('\r\n'), 'batch-issues.csv', 'text/csv')} disabled={!result.issues.length}>Export issues</button>{result.issues.length > 0 && <ul className="issue-list">{result.issues.slice(0, 12).map(issue => <li key={issue}>{issue}</li>)}</ul>}</> :
           !running && <div className="tool-dropzone"><Layers3 size={32}/><strong>Ready for your batch</strong><p>Your ZIP will include SVG images and a CSV report for duplicate or invalid rows.</p></div>}
-      </section>
+      </div></section>
     </div>
   </>;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownToLine, Barcode, Boxes, Plus } from 'lucide-react';
+import { ArrowDownToLine, Barcode, Boxes, Plus, Search } from 'lucide-react';
 import { element, templates } from './lib/design.ts';
 import { csvRow, download } from './lib/files.ts';
 import { adjustStock, products, stockHistory, writeProduct } from './lib/inventory.ts';
@@ -61,18 +61,20 @@ export default function Inventory({ notify, openProject }: { notify: Notice; ope
 
   return <>
     <PageHeading title="Inventory" description="Track products, stock changes and locations on this device."><button className="button primary" onClick={() => edit(empty, true)}><Plus size={17}/> Add product</button></PageHeading>
-    <section className="panel utility-panel">
-      <div className="spread project-filters"><Field name="Search inventory"><input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Product name, SKU or barcode"/></Field>
+    <section className="panel utility-panel collection-panel">
+      <div className="inventory-summary"><div><span>Products</span><strong>{loaded ? items.length : '—'}</strong></div><div><span>In stock</span><strong>{loaded ? items.filter(item => item.quantity > 0).length : '—'}</strong></div><div><span>Low stock</span><strong className="inventory-warning">{loaded ? items.filter(item => item.quantity <= item.minimum).length : '—'}</strong></div></div>
+      <div className="spread collection-heading"><h2>Products</h2><span className="collection-count">{matches.length} {matches.length === 1 ? 'result' : 'results'}</span></div>
+      <div className="spread project-filters"><Field name="Search inventory"><span className="input-icon"><Search size={16}/><input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Product name, SKU or barcode"/></span></Field>
         <div className="row"><label className="check-row"><input type="checkbox" checked={lowOnly} onChange={event => setLowOnly(event.target.checked)}/> Low stock only</label><button className="button" disabled={!items.length} onClick={() => download([
           csvRow(['SKU', 'Name', 'Barcode', 'Location', 'Quantity', 'Minimum']),
           ...items.map(item => csvRow([item.sku, item.name, item.barcode, item.location, String(item.quantity), String(item.minimum)])),
         ].join('\r\n'), 'codeform-inventory.csv', 'text/csv')}><ArrowDownToLine size={16}/> Export CSV</button></div>
       </div>
       {error && !editor && !adjust && <p className="error-line" role="alert">{error}</p>}
-      {!loaded ? <p className="muted" role="status">Loading inventory…</p> : matches.length ? <div className="table-scroll"><table className="data-table">
+      {!loaded ? <p className="muted" role="status">Loading inventory…</p> : matches.length ? <div className="table-scroll"><table className="data-table inventory-table">
         <thead><tr><th>Product</th><th>SKU</th><th>Location</th><th>Stock</th><th>Actions</th></tr></thead>
         <tbody>{matches.map(item => <tr key={item.sku}>
-          <td><button className="link-button" onClick={() => edit(item)}>{item.name}</button></td><td>{item.sku}</td><td>{item.location || '—'}</td><td>{item.quantity} {item.quantity <= item.minimum && <span className="stock-low">Low</span>}</td>
+          <td><button className="link-button" onClick={() => edit(item)}>{item.name}</button></td><td className="inventory-sku">{item.sku}</td><td>{item.location || '—'}</td><td><strong>{item.quantity}</strong> {item.quantity <= item.minimum && <span className="stock-low">Low</span>}</td>
           <td><div className="row"><button className="button" onClick={() => { setAdjust(item); setDelta(1); setReason(''); setError(''); }}>Adjust stock</button><button className="icon-button" title="Open label" aria-label={'Open label for ' + item.name} onClick={() => void label(item)}><Barcode size={17}/></button><button className="link-button" onClick={() => void stockHistory(item.sku).then(rows => setHistory({ item, rows })).catch(error => notify(errorText(error), true))}>History</button></div></td>
         </tr>)}</tbody>
       </table></div> : <div className="tool-dropzone"><Boxes size={37}/><strong>{items.length ? 'No matching products' : 'Your inventory is empty'}</strong><p>{items.length ? 'Try another search or remove the low stock filter.' : 'Add a product to begin tracking stock changes.'}</p></div>}
