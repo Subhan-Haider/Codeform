@@ -1,0 +1,13 @@
+{$CODEFORM_SITE:http://localhost} {
+  encode zstd gzip
+  reverse_proxy codeform:8080
+  log {
+    output stdout
+    format filter {
+      wrap json
+      fields {
+        request>headers delete
+      }
+    }
+  }
+}

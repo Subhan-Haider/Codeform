@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react';
+import { ArrowDownToLine, Barcode, Boxes, Plus } from 'lucide-react';
+import { element, templates } from './lib/design.ts';
+import { csvRow, download } from './lib/files.ts';
+import { adjustStock, products, stockHistory, writeProduct } from './lib/inventory.ts';
+import type { Movement, Product } from './lib/inventory.ts';
+import { newProject, putProject } from './lib/projects.ts';
+import type { Project } from './lib/projects.ts';
+import { Dialog, errorText, Field, PageHeading } from './ui.tsx';
+import type { Notice } from './ui.tsx';
+
+const empty = { sku: '', name: '', barcode: '', location: '', quantity: 0, minimum: 0, updated: 0 };
+
+export default function Inventory({ notify, openProject }: { notify: Notice; openProject: (item: Project) => void }) {
+  const [items, setItems] = useState<Product[]>([]);
+  const [filter, setFilter] = useState('');
+  const [lowOnly, setLowOnly] = useState(false);
+  const [editor, setEditor] = useState<{ item: Product; create: boolean }>();
+  const [adjust, setAdjust] = useState<Product>();
+  const [delta, setDelta] = useState(1);
+  const [reason, setReason] = useState('');
+  const [history, setHistory] = useState<{ item: Product; rows: Movement[] }>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    void products().then(values => { if (live) { setItems(values); setLoaded(true); } }).catch(error => { if (live) { setError(errorText(error)); setLoaded(true); } });
+    return () => { live = false; };
+  }, []);
+
+  const matches = items.filter(item => (!lowOnly || item.quantity <= item.minimum) && [item.name, item.sku, item.barcode, item.location].some(value => value.toLowerCase().includes(filter.toLowerCase().trim())));
+  function edit(item: Product, create = false) { setError(''); setEditor({ item, create }); }
+  function change<T extends keyof Product>(key: T, value: Product[T]) {
+    setEditor(current => current && ({ ...current, item: { ...current.item, [key]: value } }));
+  }
+  async function commit(action: () => Promise<Product>, message: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+      setItems(await products());
+      setEditor(undefined);
+      setAdjust(undefined);
+      notify(message);
+    } catch (error) { setError(errorText(error)); }
+    finally { setBusy(false); }
+  }
+  async function label(item: Product) {
+    const design = templates[0].design();
+    design.elements = [
+      design.elements[0],
+      element('Text', { x: 44, y: 54, size: 28, value: item.name, w: 380 }),
+      element('Text', { x: 44, y: 102, size: 17, value: item.sku, w: 360 }),
+      element('Barcode', { x: 44, y: 152, w: 245, h: 75, value: item.barcode || item.sku }),
+    ];
+    const project = newProject('studio', design, item.name + ' label');
+    try { await putProject(project); openProject(project); } catch (error) { notify(errorText(error), true); }
+  }
+
+  return <>
+    <PageHeading title="Inventory" description="Track products, stock changes and locations on this device."><button className="button primary" onClick={() => edit(empty, true)}><Plus size={17}/> Add product</button></PageHeading>
+    <section className="panel utility-panel">
+      <div className="spread project-filters"><Field name="Search inventory"><input value={filter} onChange={event => setFilter(event.target.value)} placeholder="Product name, SKU or barcode"/></Field>
+        <div className="row"><label className="check-row"><input type="checkbox" checked={lowOnly} onChange={event => setLowOnly(event.target.checked)}/> Low stock only</label><button className="button" disabled={!items.length} onClick={() => download([
+          csvRow(['SKU', 'Name', 'Barcode', 'Location', 'Quantity', 'Minimum']),
+          ...items.map(item => csvRow([item.sku, item.name, item.barcode, item.location, String(item.quantity), String(item.minimum)])),
+        ].join('\r\n'), 'codeform-inventory.csv', 'text/csv')}><ArrowDownToLine size={16}/> Export CSV</button></div>
+      </div>
+      {error && !editor && !adjust && <p className="error-line" role="alert">{error}</p>}
+      {!loaded ? <p className="muted" role="status">Loading inventory…</p> : matches.length ? <div className="table-scroll"><table className="data-table">
+        <thead><tr><th>Product</th><th>SKU</th><th>Location</th><th>Stock</th><th>Actions</th></tr></thead>
+        <tbody>{matches.map(item => <tr key={item.sku}>
+          <td><button className="link-button" onClick={() => edit(item)}>{item.name}</button></td><td>{item.sku}</td><td>{item.location || '—'}</td><td>{item.quantity} {item.quantity <= item.minimum && <span className="stock-low">Low</span>}</td>
+          <td><div className="row"><button className="button" onClick={() => { setAdjust(item); setDelta(1); setReason(''); setError(''); }}>Adjust stock</button><button className="icon-button" title="Open label" aria-label={'Open label for ' + item.name} onClick={() => void label(item)}><Barcode size={17}/></button><button className="link-button" onClick={() => void stockHistory(item.sku).then(rows => setHistory({ item, rows })).catch(error => notify(errorText(error), true))}>History</button></div></td>
+        </tr>)}</tbody>
+      </table></div> : <div className="tool-dropzone"><Boxes size={37}/><strong>{items.length ? 'No matching products' : 'Your inventory is empty'}</strong><p>{items.length ? 'Try another search or remove the low stock filter.' : 'Add a product to begin tracking stock changes.'}</p></div>}
+    </section>
+    {editor && <Dialog title={editor.create ? 'Add product' : 'Edit product'} close={() => { if (!busy) setEditor(undefined); }}><form className="utility-form" onSubmit={event => { event.preventDefault(); if (!busy) void commit(() => writeProduct(editor.item, editor.create), 'Product saved.'); }}>
+      <div className="field-pair"><Field name="Product name"><input autoFocus required maxLength={100} value={editor.item.name} onChange={event => change('name', event.target.value)}/></Field><Field name="SKU"><input required maxLength={60} readOnly={!editor.create} value={editor.item.sku} onChange={event => change('sku', event.target.value)}/></Field></div>
+      <div className="field-pair"><Field name="Barcode value"><input maxLength={100} value={editor.item.barcode} onChange={event => change('barcode', event.target.value)}/></Field><Field name="Location"><input maxLength={100} value={editor.item.location} onChange={event => change('location', event.target.value)}/></Field></div>
+      <div className="field-pair">{editor.create && <Field name="Opening stock"><input type="number" min="0" value={editor.item.quantity} onChange={event => change('quantity', Number(event.target.value))}/></Field>}<Field name="Low stock threshold"><input type="number" min="0" value={editor.item.minimum} onChange={event => change('minimum', Number(event.target.value))}/></Field></div>
+      {error && <p className="error-line" role="alert">{error}</p>}<div className="dialog-actions"><button className="button primary" disabled={busy}>Save product</button></div>
+    </form></Dialog>}
+    {adjust && <Dialog title={'Adjust stock · ' + adjust.name} close={() => { if (!busy) setAdjust(undefined); }}><form className="utility-form" onSubmit={event => { event.preventDefault(); if (!busy) void commit(() => adjustStock(adjust.sku, delta, reason), 'Stock adjustment recorded.'); }}>
+      <p className="small muted">Stock at opening: {adjust.quantity}. Use a negative quantity for stock out.</p>
+      <Field name="Adjustment"><input type="number" autoFocus required value={delta} onChange={event => setDelta(Number(event.target.value))}/></Field><Field name="Reason"><input required maxLength={200} value={reason} onChange={event => setReason(event.target.value)}/></Field>
+      {error && <p className="error-line" role="alert">{error}</p>}<div className="dialog-actions"><button className="button primary" disabled={busy}>Record adjustment</button></div>
+    </form></Dialog>}
+    {history && <Dialog title={'Stock history · ' + history.item.name} close={() => setHistory(undefined)}>{history.rows.length ? <div className="scan-list">{history.rows.map(row => <article key={row.id}><strong>{row.delta > 0 ? '+' : ''}{row.delta} · {row.note}</strong><p className="small muted">{new Date(row.at).toLocaleString()} · Stock after change: {row.quantity}</p></article>)}</div> : <p className="muted">No changes recorded.</p>}</Dialog>}
+  </>;
+}

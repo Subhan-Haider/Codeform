@@ -1,0 +1,253 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ArrowDownToLine, ArrowRight, Barcode, Bookmark, Check, ChevronDown, Circle, CircleAlert, CircleCheck, Contact, Expand, FileImage, FileText, ImagePlus, Link2, LockKeyhole, Mail, MessageSquare, QrCode, RotateCcw, ScanLine, Settings2, Square, Wifi } from 'lucide-react';
+import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarcode, defaultPayload, findBarcode } from './lib/symbols.ts';
+import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
+import { contentTypes, payloadFor } from './lib/payload.ts';
+import type { Fields } from './lib/payload.ts';
+import { exportSymbol, rasterFile, svgUrl } from './lib/files.ts';
+import { newProject, putProject } from './lib/projects.ts';
+import type { Project } from './lib/projects.ts';
+import { ColorField, Dialog, Field, PageHeading, errorText } from './ui.tsx';
+import type { Notice } from './ui.tsx';
+
+type QrDraft = { type: string; fields: Fields; appearance: Appearance };
+type BarcodeDraft = { format: string; value: string; options: BarcodeOptions };
+const baseQr: QrDraft = { type: 'url', fields: { value: defaultPayload }, appearance: defaultAppearance };
+const baseBarcode: BarcodeDraft = { format: 'Code 128', value: 'CODEFORM-001', options: defaultBarcode };
+const icons = [Link2, FileText, Wifi, Mail, MessageSquare, Contact];
+const patterns = [
+  { value: 'square', label: 'Square', icon: Square },
+  { value: 'rounded', label: 'Rounded', icon: Square },
+  { value: 'circle', label: 'Dots', icon: Circle },
+] as const;
+
+function cardTitle(icon: ReactNode, title: string, detail: string) {
+  return <div className="card-heading"><span className="section-icon">{icon}</span><div><h2>{title}</h2><p>{detail}</p></div></div>;
+}
+
+function getQrDraft(data: unknown): QrDraft {
+  const draft = data as Partial<QrDraft> | undefined;
+  if (!draft?.type || !contentTypes.some(item => item.id === draft.type)) return baseQr;
+  const fields = Object.fromEntries(Object.entries(draft.fields ?? {}).filter(([, value]) => typeof value === 'string'));
+  const appearance = { ...defaultAppearance };
+  Object.entries(appearance).forEach(([key, value]) => {
+    const candidate = draft.appearance?.[key as keyof Appearance];
+    if (typeof candidate === typeof value) Object.assign(appearance, { [key]: candidate });
+  });
+  return { type: draft.type, fields, appearance };
+}
+function getBarcodeDraft(data: unknown): BarcodeDraft {
+  const draft = data as Partial<BarcodeDraft> | undefined;
+  if (!draft?.format || !findBarcode(draft.format) || typeof draft.value !== 'string') return baseBarcode;
+  const options = { ...defaultBarcode };
+  Object.entries(options).forEach(([key, value]) => {
+    const candidate = draft.options?.[key as keyof BarcodeOptions];
+    if (typeof candidate === typeof value) Object.assign(options, { [key]: candidate });
+  });
+  return { format: draft.format, value: draft.value, options };
+}
+
+export default function Generator({ mode, project, notify, print, onSave }: {
+  mode: 'qr' | 'barcode'; project?: Project; notify: Notice; print: (image: SymbolImage) => void; onSave: (project: Project) => void;
+}) {
+  const isQr = mode === 'qr';
+  const [qr, setQr] = useState(() => getQrDraft(isQr ? project?.data : undefined));
+  const [bar, setBar] = useState(() => getBarcodeDraft(isQr ? undefined : project?.data));
+  const [more, showMore] = useState(false);
+  const [save, showSave] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [zoom, showZoom] = useState(false);
+  const [name, setName] = useState(project?.name ?? (isQr ? 'Untitled QR code' : 'Untitled barcode'));
+  const [exportFormat, setExportFormat] = useState('png');
+  const [resolution, setResolution] = useState(1024);
+  const [exporting, setExporting] = useState(false);
+  const [encoder, setEncoder] = useState<{ buildBarcode: typeof import('./lib/barcode.ts')['buildBarcode'] }>();
+  const [encoderError, setEncoderError] = useState('');
+  const [verification, setVerification] = useState<{ image: SymbolImage; resolution: number; passed: boolean }>();
+  const type = contentTypes.find(item => item.id === qr.type)!;
+  const appearance = qr.appearance;
+  const colors = isQr ? appearance : bar.options;
+  const styled = useMemo(() => {
+    try {
+      return { image: isQr ? buildQr(payloadFor(qr.type, qr.fields), qr.appearance) : encoder?.buildBarcode(bar.format, bar.value, bar.options), error: isQr ? undefined : encoderError };
+    } catch (error) { return { error: errorText(error) }; }
+  }, [qr, bar, isQr, encoder, encoderError]);
+  const image = styled.image;
+  const imageUrl = useMemo(() => image ? svgUrl(image.svg) : '', [image]);
+  const verified = verification?.image === image && verification?.resolution === resolution ? verification?.passed : undefined;
+  const caution = isQr && appearance.margin < 4 ? 'Use a quiet zone of at least four modules.' :
+    contrastRatio(colors.ink, colors.transparent ? '#ffffff' : colors.paper) < 3 ? 'Increase the contrast between the code and background.' :
+    isQr && appearance.logo && appearance.correction !== 'H' ? 'Try high error correction when using a logo.' : '';
+
+  useEffect(() => {
+    if (isQr) return;
+    let active = true;
+    void import('./lib/barcode.ts').then(module => { if (active) setEncoder(module); }).catch(error => { if (active) setEncoderError(errorText(error)); });
+    return () => { active = false; };
+  }, [isQr]);
+
+  useEffect(() => {
+    if (!image) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void import('./lib/scan.ts').then(({ verifySymbol }) => verifySymbol(image, resolution)).then(passed => {
+        if (active) setVerification({ image, resolution, passed });
+      }).catch(() => { if (active) setVerification({ image, resolution, passed: false }); });
+    }, 180);
+    return () => { active = false; clearTimeout(timer); };
+  }, [image, resolution]);
+
+  function selectType(id: string) {
+    if (id === qr.type) return;
+    const fields: Fields = id === 'url' ? { value: defaultPayload } : {};
+    setQr(previous => ({ ...previous, type: id, fields }));
+    showMore(false);
+  }
+  const setField = (key: string, value: string) => setQr(previous => ({ ...previous, fields: { ...previous.fields, [key]: value } }));
+  const setLook = (update: Partial<Appearance>) => setQr(previous => ({ ...previous, appearance: { ...previous.appearance, ...update } }));
+  const setBarLook = (update: Partial<BarcodeOptions>) => setBar(previous => ({ ...previous, options: { ...previous.options, ...update } }));
+  const updateColors = (update: Partial<Pick<Appearance, 'ink' | 'paper' | 'transparent'>>) => isQr ? setLook(update) : setBarLook(update);
+
+  async function saveProject() {
+    if (!name.trim() || saving) return;
+    setSaving(true);
+    const next = project ? { ...project, name: name.trim(), data: isQr ? qr : bar, updated: Date.now() } : newProject(mode, isQr ? qr : bar, name);
+    try { await putProject(next); onSave(next); showSave(false); notify('Project saved to this device.'); }
+    catch (error) { notify(errorText(error), true); }
+    finally { setSaving(false); }
+  }
+  async function download() {
+    if (!image) return;
+    setExporting(true);
+    try {
+      const filename = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      await exportSymbol(image, exportFormat, resolution, filename || mode + '-code');
+      notify('Download ready.');
+    } catch (error) { notify(errorText(error), true); }
+    finally { setExporting(false); }
+  }
+
+  return <>
+    <PageHeading title={isQr ? 'QR Code Generator' : 'Barcode Generator'} description={isQr ? 'Create and customize scannable QR codes for anything you want to share.' : 'Create print-ready barcodes for products, inventory and more.'}>
+      <button className="button" onClick={() => showSave(true)}><Bookmark size={17}/> Save project</button>
+    </PageHeading>
+    <div className="generator-grid">
+      <div className="generator-inputs">
+        <section className="panel generator-panel">
+          {cardTitle(isQr ? <Link2 size={20}/> : <Barcode size={20}/>, isQr ? 'Content' : 'Barcode data', isQr ? 'Choose what your QR code links to or contains.' : 'Choose a format and enter the value to encode.')}
+          {isQr ? <>
+            <div className="type-grid" aria-label="QR content type">
+              {contentTypes.slice(0, 6).map((item, index) => {
+                const Icon = icons[index];
+                return <button key={item.id} className={'type-button' + (type.id === item.id ? ' active' : '')} aria-pressed={type.id === item.id} onClick={() => selectType(item.id)}><Icon size={19}/><span>{item.label}</span></button>;
+              })}
+            </div>
+            <div className="content-fields">
+              {type.fields.map(field => <Field name={field.label} key={field.key}>
+                {field.multiline ? <textarea value={qr.fields[field.key] ?? ''} placeholder={field.placeholder} maxLength={3500} onChange={event => setField(field.key, event.target.value)}/> :
+                  <span className={type.hosted && field.key === 'value' && type.id !== 'whatsapp' ? 'input-icon' : ''}>
+                    {type.hosted && field.key === 'value' && type.id !== 'whatsapp' && <Link2 size={16}/>}
+                    <input value={qr.fields[field.key] ?? ''} placeholder={field.placeholder} type={type.id === 'wifi' && field.key === 'password' ? 'password' : 'text'} maxLength={3500} onChange={event => setField(field.key, event.target.value)}/>
+                  </span>}
+              </Field>)}
+              {type.id === 'wifi' && <>
+                <Field name="Security"><select value={qr.fields.encryption || 'WPA'} onChange={event => setField('encryption', event.target.value)}><option value="WPA">WPA / WPA2</option><option value="WEP">WEP</option><option value="nopass">Open network</option></select></Field>
+                <label className="check-row"><input type="checkbox" checked={qr.fields.hidden === 'true'} onChange={event => setField('hidden', String(event.target.checked))}/> Hidden network</label>
+              </>}
+              <div className="content-footer"><span>{type.hosted ? 'Encodes a link to hosted content.' : 'Stores the data directly in the code.'}</span><button className="link-button" onClick={() => showMore(true)}>{contentTypes.indexOf(type) >= 6 ? type.label + ' · ' : ''}More types <ChevronDown size={14}/></button></div>
+            </div>
+          </> : <div className="content-fields">
+            <Field name="Barcode format"><select value={bar.format} onChange={event => {
+              const format = findBarcode(event.target.value)!;
+              setBar(previous => ({ ...previous, format: format[1], value: previous.value === findBarcode(previous.format)?.[2] ? format[2] : previous.value }));
+            }}>{barcodeFormats.map(([, label]) => <option key={label}>{label}</option>)}</select></Field>
+            <Field name="Barcode value"><input value={bar.value} onChange={event => setBar(previous => ({ ...previous, value: event.target.value }))} maxLength={2048}/></Field>
+            <p className="muted small">Use your assigned GTIN for retail. Creating a barcode image does not register a UPC or EAN.</p>
+          </div>}
+          {styled.error && <p className="error-line" role="status"><CircleAlert size={16}/> {styled.error}</p>}
+        </section>
+
+        <section className="panel generator-panel appearance-panel">
+          <div className="spread">
+            {cardTitle(<Settings2 size={20}/>, 'Appearance', isQr ? 'Make your code feel like yours.' : 'Adjust how the barcode will look on export.')}
+            <button className="link-button subdued" onClick={() => isQr ? setLook(defaultAppearance) : setBarLook(defaultBarcode)}><RotateCcw size={14}/> Reset</button>
+          </div>
+          <div className="field-pair">
+            <ColorField name="Foreground" color={colors.ink} change={ink => updateColors({ ink })}/>
+            <ColorField name="Background" color={colors.paper} change={paper => updateColors({ paper })}/>
+          </div>
+          {isQr ? <div className="field pattern-field"><span>Pattern</span><div className="pattern-grid">
+            {patterns.map(({value, label, icon: Icon}) => <button key={value} className={appearance.dots === value ? 'active' : ''} aria-pressed={appearance.dots === value} onClick={() => setLook({ dots: value })}><Icon size={15} className={value === 'rounded' ? 'round-icon' : ''}/>{label}</button>)}
+          </div></div> : <>
+            <div className="field-pair">
+              <Field name="Bar height (mm)"><input type="number" min="5" max="80" value={bar.options.height} onChange={event => setBarLook({ height: event.target.valueAsNumber })}/></Field>
+              <Field name="Rotation"><select value={bar.options.rotate} onChange={event => setBarLook({ rotate: event.target.value as BarcodeOptions['rotate'] })}><option value="N">0°</option><option value="R">90°</option><option value="I">180°</option><option value="L">270°</option></select></Field>
+            </div>
+            <label className="check-row"><input type="checkbox" checked={bar.options.text} onChange={event => setBarLook({ text: event.target.checked })}/> Human-readable text where supported</label>
+          </>}
+          <details className="advanced">
+            <summary>Advanced settings <ChevronDown size={16}/></summary>
+            <div className="detail-fields">
+              <label className="check-row"><input type="checkbox" checked={colors.transparent} onChange={event => updateColors({ transparent: event.target.checked })}/> Transparent background</label>
+              <div className="field-pair">
+                <Field name={isQr ? 'Quiet zone (modules)' : 'Padding (points)'}><input type="number" min="0" max={isQr ? 16 : 80} value={(isQr ? appearance.margin : bar.options.margin) || 0} onChange={event => isQr ? setLook({ margin: Number(event.target.value) }) : setBarLook({ margin: Number(event.target.value) })}/></Field>
+                {isQr ? <Field name="Error correction"><select value={appearance.correction} onChange={event => setLook({ correction: event.target.value as Appearance['correction'] })}><option value="L">Low</option><option value="M">Medium</option><option value="Q">Quartile</option><option value="H">High</option></select></Field> :
+                  <Field name="Module scale"><input type="number" min="1" max="5" value={bar.options.scale} onChange={event => setBarLook({ scale: Number(event.target.value) })}/></Field>}
+              </div>
+              {isQr && <>
+                <div className="field-pair">
+                  <Field name="Fill"><select value={appearance.fill} onChange={event => setLook({ fill: event.target.value as Appearance['fill'] })}><option value="solid">Solid</option><option value="linear">Linear gradient</option><option value="radial">Radial gradient</option></select></Field>
+                  <Field name="QR version (0 = automatic)"><input type="number" min="0" max="40" value={appearance.version} onChange={event => setLook({ version: Number(event.target.value) })}/></Field>
+                </div>
+                {appearance.fill !== 'solid' && <div className="field-pair"><ColorField name="Second color" color={appearance.secondary} change={secondary => setLook({ secondary })}/>{appearance.fill === 'linear' && <Field name="Gradient angle"><input type="number" min="0" max="360" value={appearance.angle} onChange={event => setLook({ angle: Number(event.target.value) })}/></Field>}</div>}
+                <div className="field-pair"><ColorField name="Finder color" color={appearance.finder || appearance.ink} change={finder => setLook({ finder })}/><Field name="Frame text"><input maxLength={30} value={appearance.frame} placeholder="Scan me" onChange={event => setLook({ frame: event.target.value })}/></Field></div>
+                <label className="button file-button"><ImagePlus size={17}/> Upload logo<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (!file) return;
+                  try { setLook({ logo: await rasterFile(file), correction: 'H' }); } catch (error) { notify(errorText(error), true); }
+                }}/></label>
+                {appearance.logo && <div className="field-pair"><Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field><button className="button" onClick={() => setLook({ logo: '' })}>Remove logo</button></div>}
+              </>}
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <aside className="generator-output" aria-label="Code preview and export">
+        <section className="panel preview-panel">
+          <div className="preview-heading"><div><span className="preview-icon"><ScanLine size={17}/></span><h2>Live preview</h2></div><span className="live-badge"><i/> LIVE</span></div>
+          <div className={'preview-stage' + (!isQr ? ' barcode-stage' : '')}>
+            <button className="icon-button expand-preview" disabled={!image} onClick={() => showZoom(true)} aria-label="Enlarge preview" title="Enlarge preview"><Expand size={16}/></button>
+            <div className="symbol-frame">
+              <i/><i/><i/><i/>
+              <div className={'symbol-paper' + (colors.transparent ? ' checker' : '')}>
+                {image ? <img src={imageUrl} alt={isQr ? 'Generated QR code' : 'Generated barcode'}/> : <div className="symbol-empty"><QrCode size={35}/> <span>Waiting for valid data</span></div>}
+              </div>
+            </div>
+          </div>
+          <div className="preview-status" aria-live="polite">
+            {image && verified === true ? <><CircleCheck size={17} className="good"/><span><strong>Scan verified</strong> <span className="status-dot">·</span> Software decode passed</span></> :
+              image && verified === false ? <><CircleAlert size={17} className="warn"/><span>Software could not verify this code.</span></> :
+                <><ScanLine size={17}/><span>{image ? 'Checking scan readability…' : 'Enter valid data to test readability.'}</span></>}
+          </div>
+          {caution && <div className="preview-warning"><CircleAlert size={15}/>{caution}</div>}
+          <div className="export-area">
+            <div className="spread export-heading"><h2>Export code</h2><FileImage size={16}/></div>
+            <div className="field-pair">
+              <Field name="Format"><select value={exportFormat} onChange={event => setExportFormat(event.target.value)}><option value="png">PNG image</option><option value="svg">SVG vector</option><option value="jpg">JPG image</option><option value="webp">WebP image</option></select></Field>
+              <Field name="Size"><select value={resolution} disabled={exportFormat === 'svg'} onChange={event => setResolution(Number(event.target.value))}><option value={256}>256 px</option><option value={512}>512 px</option><option value={1024}>1024 px</option><option value={2048}>2048 px</option><option value={4096}>4096 px</option></select></Field>
+            </div>
+            <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}><ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}</button>
+            <button className="link-button print-link" disabled={!image} onClick={() => image && print(image)}>Open in Printing Center <ArrowRight size={15}/></button>
+          </div>
+        </section>
+        <div className="privacy-note"><LockKeyhole size={15}/> Created on your device. Your data stays with you.</div>
+      </aside>
+    </div>
+    {more && <Dialog title="Choose a content type" close={() => showMore(false)}><div className="more-types">{contentTypes.map(item => <button key={item.id} className={'button' + (item.id === type.id ? ' active' : '')} onClick={() => { selectType(item.id); showMore(false); }}>{item.label}{item.id === type.id && <Check size={15}/>}</button>)}</div></Dialog>}
+    {save && <Dialog title="Save project" close={() => { if (!saving) showSave(false); }}><form onSubmit={event => { event.preventDefault(); void saveProject(); }}><Field name="Project name"><input autoFocus value={name} required maxLength={100} onChange={event => setName(event.target.value)}/></Field><div className="dialog-actions"><button type="button" className="button" disabled={saving} onClick={() => showSave(false)}>Cancel</button><button className="button primary" disabled={saving}>{saving ? 'Saving…' : 'Save project'}</button></div></form></Dialog>}
+    {zoom && image && <Dialog title={isQr ? 'QR code preview' : 'Barcode preview'} close={() => showZoom(false)}><img className="zoom-image" src={imageUrl} alt="Enlarged code preview"/><p className="small muted">Software decoding tests one rendered image. Check the finished print with the intended scanner.</p></Dialog>}
+  </>;
+}

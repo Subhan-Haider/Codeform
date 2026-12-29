@@ -1,0 +1,103 @@
+openapi: 3.1.0
+info:
+  title: Codeform Generation API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /healthz:
+    get:
+      summary: Process health
+      responses:
+        '200':
+          description: The server is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    const: ok
+  /api/v1/qr:
+    post:
+      summary: Generate a static QR SVG
+      security:
+        - bearerKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              properties:
+                type:
+                  type: string
+                  default: text
+                fields:
+                  type: object
+                  additionalProperties:
+                    type: string
+            example:
+              type: url
+              fields:
+                value: https://example.com
+      responses:
+        '200':
+          $ref: '#/components/responses/Svg'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/barcode:
+    post:
+      summary: Generate a barcode SVG
+      security:
+        - bearerKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format, value]
+              properties:
+                format:
+                  type: string
+                value:
+                  type: string
+                  maxLength: 2048
+            example:
+              format: EAN-13
+              value: '590123412345'
+      responses:
+        '200':
+          $ref: '#/components/responses/Svg'
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerKey:
+      type: http
+      scheme: bearer
+  responses:
+    Svg:
+      description: Generated SVG attachment
+      content:
+        image/svg+xml:
+          schema:
+            type: string
+    Error:
+      description: Structured request or generation error
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string

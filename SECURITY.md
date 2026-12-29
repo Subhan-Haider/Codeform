@@ -1,0 +1,7 @@
+# Security and privacy
+
+Static payloads remain on the client by default. Render decoded strings as text. Do not fetch URLs entered into local tools. Imported media handling uses bounded sizes and trusted raster formats when embedded in designs. Generate code SVG from controlled attributes and encoded pixels. Cap rendering sizes and batch sizes. Apply CSP and request limits to self-hosted traffic. Review the dependency tree and production audit on updates.
+
+For hosted tools, require server-side workspace membership, least-privilege scopes, bounded sessions, secure cookies, CSRF defenses where relevant and secrets outside the client bundle. Use established password and authentication libraries. Store token digests rather than raw credentials. Never trust client membership or object IDs. Validate uploads and send untrusted file responses as attachments. Approve HTTP(S) targets using parsed policy, show destinations where warranted and avoid server-side outbound requests until SSRF defenses exist. Keep short retention windows and data export/deletion procedures.
+
+Use transactionally consistent stock adjustments and redemption. Require authorization for audit logs and make backups and restore tests an operational requirement. See [OWASP authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [CSP](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html) and [redirect guidance](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet).
