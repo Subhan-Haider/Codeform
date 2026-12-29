@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { ArrowDown, ArrowUp, Barcode, Bookmark, Circle, Copy, Download, Eye, EyeOff, ImagePlus, Lock, Plus, Printer, QrCode, Redo2, Square, Trash2, Type, Undo2, Unlock } from 'lucide-react';
 import { blankDesign, designImage, drawing, element, readDesign } from './lib/design.ts';
 import type { Design, Element, Kind } from './lib/design.ts';
-import { exportSymbol, rasterFile } from './lib/files.ts';
+import { exportSymbol, rasterFile, rasterImageAccept } from './lib/files.ts';
 import { newProject, putProject } from './lib/projects.ts';
 import type { Project } from './lib/projects.ts';
 import { clamp } from './lib/symbols.ts';
@@ -23,15 +23,18 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
   const [snap, setSnap] = useState(false);
   const [save, showSave] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preparingImage, setPreparingImage] = useState(false);
   const [name, setName] = useState(project?.name ?? 'Untitled design');
   const [format, setFormat] = useState('svg');
+  const latestDesign = useRef(design);
+  useLayoutEffect(() => { latestDesign.current = design; }, [design]);
   const canvas = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
   const active = design.elements.find(item => item.id === selected);
   const validArtwork = useMemo(() => designImage(design), [design]);
 
-  function commit(next: Design) {
-    setPast(previous => [...previous.slice(-49), design]);
+  function commit(next: Design, previousDesign = design) {
+    setPast(previous => [...previous.slice(-49), previousDesign]);
     setFuture([]);
     setDesign(next);
   }
@@ -50,11 +53,11 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
     setDesign(future[0]);
     setFuture(previous => previous.slice(1));
   }
-  function add(kind: Kind, value?: string) {
-    if (design.elements.length >= 80) { notify('A design can contain up to 80 objects.', true); return; }
-    const index = design.elements.length;
+  function add(kind: Kind, value?: string, currentDesign = design) {
+    if (currentDesign.elements.length >= 80) { notify('A design can contain up to 80 objects.', true); return; }
+    const index = currentDesign.elements.length;
     const item = element(kind, { x: 24 + index % 12 * 7, y: 24 + index % 12 * 7, ...(value ? { value } : {}) });
-    commit({ ...design, elements: [...design.elements, item] });
+    commit({ ...currentDesign, elements: [...currentDesign.elements, item] }, currentDesign);
     setSelected(item.id);
   }
   function duplicate() {
@@ -140,18 +143,20 @@ export default function Studio({ project, onSave, print, notify }: { project?: P
   }
 
   return <>
-    <PageHeading title="Design Studio" description="Build editable labels and cards with text, artwork and scannable codes."><button className="button studio-save" aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button></PageHeading>
+    <PageHeading title="Design Studio" description="Build editable labels and cards with text, artwork and scannable codes."><button className="button studio-save" disabled={preparingImage} aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button></PageHeading>
     <div className="panel studio-workspace">
       <div className="studio-toolbar">
         <div className="row"><button className="icon-button" title="Undo" aria-label="Undo" disabled={!past.length} onClick={undo}><Undo2 size={18}/></button><button className="icon-button" title="Redo" aria-label="Redo" disabled={!future.length} onClick={redo}><Redo2 size={18}/></button><label className="check-row"><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)}/> Snap to grid</label></div>
-        <div className="row"><Field name="Export format"><select value={format} onChange={event => setFormat(event.target.value)}><option value="svg">SVG</option><option value="png">PNG</option></select></Field><button className="button" onClick={() => print(validArtwork)}><Printer size={16}/> Print</button><button className="button primary" onClick={() => void exportSymbol(validArtwork, format, Math.max(design.width, design.height) * 2, name.replace(/[^a-z\d]+/gi, '-').toLowerCase() || 'design').catch(error => notify(errorText(error), true))}><Download size={16}/> Export</button></div>
+        <div className="row"><Field name="Export format"><select value={format} onChange={event => setFormat(event.target.value)}><option value="svg">SVG</option><option value="png">PNG</option></select></Field><button className="button" disabled={preparingImage} onClick={() => print(validArtwork)}><Printer size={16}/> Print</button><button className="button primary" disabled={preparingImage} onClick={() => void exportSymbol(validArtwork, format, Math.max(design.width, design.height) * 2, name.replace(/[^a-z\d]+/gi, '-').toLowerCase() || 'design').catch(error => notify(errorText(error), true))}><Download size={16}/> Export</button></div>
       </div>
       <div className="studio-grid">
         <aside className="utility-panel studio-elements"><h2>Elements</h2>
           {buttons.map(({ kind, icon: Icon }) => <button key={kind} className="button" onClick={() => add(kind)}><Icon size={16}/> {kind}</button>)}
-          <label className="button file-button"><ImagePlus size={16}/> Image<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
+          <label className="button file-button" aria-busy={preparingImage}><ImagePlus size={16}/> {preparingImage ? 'Preparing…' : 'Image'}<input type="file" aria-label="Image" disabled={preparingImage} accept={rasterImageAccept} onChange={async event => {
             const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file) return;
-            try { add('Image', await rasterFile(file)); } catch (error) { notify(errorText(error), true); }
+            setPreparingImage(true);
+            try { const value = await rasterFile(file); add('Image', value, latestDesign.current); } catch (error) { notify(errorText(error), true); }
+            finally { setPreparingImage(false); }
           }}/></label>
           <h2>Layers</h2>
           <div className="layer-list">{!design.elements.length && <p className="small muted layer-empty">Add an element to begin.</p>}{[...design.elements].reverse().map(item => <div key={item.id} className={item.id === selected ? 'selected-layer' : ''}>

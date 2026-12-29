@@ -477,3 +477,6 @@ summary::-webkit-details-marker { display: none; }
   .loading-state svg { animation: loading-spin .8s linear infinite; }
   @keyframes loading-spin { to { transform: rotate(360deg); } }
 }
+
+.file-button:has(input:disabled) { opacity: .65; cursor: default; }
+.file-button input:disabled { cursor: default; }

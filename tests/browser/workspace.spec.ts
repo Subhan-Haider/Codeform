@@ -44,8 +44,57 @@ test('QR logo upload accepts valid PNG bytes and rejects a mislabeled file', asy
     mimeType: 'image/png',
     buffer: Buffer.from('This is a text file.'),
   });
-  await expect(page.getByRole('alert')).toContainText('Use a PNG, JPG or WebP image under 800 KB.');
+  await expect(page.getByRole('alert')).toContainText('Choose a valid PNG, JPG, WebP, GIF, BMP or AVIF image.');
   await expect(removeLogo).toHaveCount(0);
+});
+
+test('oversized images are optimized for QR logos and Studio artwork', async ({ page }) => {
+  await page.goto('/');
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1024;
+    const context = canvas.getContext('2d')!;
+    const pixels = context.createImageData(canvas.width, canvas.height);
+    let seed = 12345;
+    for (let index = 0; index < pixels.data.length; index += 4) {
+      for (let channel = 0; channel < 3; channel++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        pixels.data[index + channel] = seed >>> 24;
+      }
+      pixels.data[index + 3] = 255;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const buffer = Buffer.from(base64, 'base64');
+  expect(buffer.length).toBeGreaterThan(800000);
+  const file = { name: 'large.png', mimeType: 'image/png', buffer };
+
+  await page.getByText('Customize', { exact: true }).click();
+  await page.getByText('Advanced settings', { exact: true }).click();
+  await page.getByLabel('Upload logo').setInputFiles(file);
+  await expect(page.getByRole('button', { name: 'Remove logo' })).toBeVisible();
+  const source = await page.getByAltText('Generated QR code').getAttribute('src');
+  const svg = decodeURIComponent(source!.slice(source!.indexOf(',') + 1));
+  const logo = svg.match(/href="data:image\/(?:png|jpeg|webp);base64,([^"]+)"/);
+  expect(logo).not.toBeNull();
+  expect(Buffer.from(logo![1], 'base64').length).toBeLessThan(800000);
+
+  await page.goto('/#studio');
+  await page.getByLabel('Image', { exact: true }).setInputFiles(file);
+  const artwork = page.locator('.editor-canvas image');
+  await expect(artwork).toBeVisible();
+  const href = await artwork.getAttribute('href');
+  expect(href).toMatch(/^data:image\/(png|jpeg|webp);base64,/);
+  expect(Buffer.from(href!.split(',')[1], 'base64').length).toBeLessThan(800000);
+
+  await page.getByLabel('Image', { exact: true }).setInputFiles({
+    name: 'small.gif',
+    mimeType: 'image/gif',
+    buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+  });
+  await expect(artwork).toHaveCount(2);
+  await expect(artwork.last()).toHaveAttribute('href', /^data:image\/png;base64,/);
 });
 
 test('validates barcode, saves project, and prepares print sheets', async ({ page }) => {

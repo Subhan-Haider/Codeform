@@ -4,7 +4,7 @@ import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarco
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
 import type { Fields } from './lib/payload.ts';
-import { exportSymbol, rasterFile, svgUrl } from './lib/files.ts';
+import { exportSymbol, rasterFile, rasterImageAccept, svgUrl } from './lib/files.ts';
 import { newProject, putProject } from './lib/projects.ts';
 import type { Project } from './lib/projects.ts';
 import { ColorField, Dialog, Field, Message, PageHeading, errorText } from './ui.tsx';
@@ -66,6 +66,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   const [bar, setBar] = useState(() => getBarcodeDraft(isQr ? undefined : project?.data));
   const [save, showSave] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [preparingLogo, setPreparingLogo] = useState(false);
   const [zoom, showZoom] = useState(false);
   const [name, setName] = useState(project?.name ?? (isQr ? 'Untitled QR code' : 'Untitled barcode'));
   const [exportFormat, setExportFormat] = useState('png');
@@ -143,7 +144,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
 
   return <>
     <PageHeading title={isQr ? 'QR Code Generator' : 'Barcode Generator'} description={isQr ? 'Create a QR code for a link, text or contact details.' : 'Create a barcode for a product, asset or label.'}>
-      <button className="button generator-save" aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button>
+      <button className="button generator-save" disabled={preparingLogo} aria-label="Save project" title="Save project" onClick={() => showSave(true)}><Bookmark size={17}/><span>Save project</span></button>
     </PageHeading>
     <div className="panel generator-grid">
       <div className="generator-content">
@@ -210,7 +211,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
           </div>
           {caution && <Message tone="warning">{caution}</Message>}
           <div className="preview-export">
-            <button className="button primary download-button" disabled={!image || exporting} onClick={() => void download()}>
+            <button className="button primary download-button" disabled={!image || exporting || preparingLogo} onClick={() => void download()}>
               <ArrowDownToLine size={18}/>{exporting ? 'Preparing download…' : 'Download ' + (isQr ? 'QR Code' : 'Barcode')}
             </button>
           </div>
@@ -221,7 +222,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                 <Field name="Format"><select value={exportFormat} onChange={event => setExportFormat(event.target.value)}><option value="png">PNG image</option><option value="svg">SVG vector</option><option value="jpg">JPG image</option><option value="webp">WebP image</option></select></Field>
                 <Field name="Size"><select value={resolution} disabled={exportFormat === 'svg'} onChange={event => setResolution(Number(event.target.value))}><option value={256}>256 px</option><option value={512}>512 px</option><option value={1024}>1024 px</option><option value={2048}>2048 px</option><option value={4096}>4096 px</option></select></Field>
               </div>
-              <button className="link-button print-link" disabled={!image} onClick={() => image && print(image)}>Open in Printing Center <ArrowRight size={15}/></button>
+              <button className="link-button print-link" disabled={!image || preparingLogo} onClick={() => image && print(image)}>Open in Printing Center <ArrowRight size={15}/></button>
             </div>
           </details>
         </div>
@@ -231,7 +232,7 @@ export default function Generator({ mode, project, notify, print, onSave }: {
         <section className="appearance-quick" aria-label="Appearance">
           <div className="spread">
             <h2>Appearance</h2>
-            <button className="link-button subdued" onClick={() => isQr ? setLook(defaultAppearance) : setBarLook(defaultBarcode)}><RotateCcw size={14}/> Reset</button>
+            <button className="link-button subdued" disabled={preparingLogo} onClick={() => isQr ? setLook(defaultAppearance) : setBarLook(defaultBarcode)}><RotateCcw size={14}/> Reset</button>
           </div>
           <div className="field-pair">
             <ColorField name="Foreground" color={colors.ink} change={ink => updateColors({ ink })}/>
@@ -266,13 +267,16 @@ export default function Generator({ mode, project, notify, print, onSave }: {
                   </div>
                   {appearance.fill !== 'solid' && <div className="field-pair"><ColorField name="Second color" color={appearance.secondary} change={secondary => setLook({ secondary })}/>{appearance.fill === 'linear' && <Field name="Gradient angle"><input type="number" min="0" max="360" value={appearance.angle} onChange={event => setLook({ angle: Number(event.target.value) })}/></Field>}</div>}
                   <div className="field-pair"><ColorField name="Finder color" color={appearance.finder || appearance.ink} change={finder => setLook({ finder })}/><Field name="Frame text"><input maxLength={30} value={appearance.frame} placeholder="Scan me" onChange={event => setLook({ frame: event.target.value })}/></Field></div>
-                  <label className="button file-button"><ImagePlus size={17}/> Upload logo<input type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onChange={async event => {
+                  <label className="button file-button" aria-busy={preparingLogo}><ImagePlus size={17}/> {preparingLogo ? 'Preparing logo…' : 'Upload logo'}<input type="file" aria-label="Upload logo" disabled={preparingLogo} accept={rasterImageAccept} onChange={async event => {
                     const file = event.currentTarget.files?.[0];
                     event.currentTarget.value = '';
                     if (!file) return;
+                    setPreparingLogo(true);
                     try { setLook({ logo: await rasterFile(file), correction: 'H' }); } catch (error) { notify(errorText(error), true); }
+                    finally { setPreparingLogo(false); }
                   }}/></label>
-                  {appearance.logo && <div className="field-pair"><Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field><button className="button" onClick={() => setLook({ logo: '' })}>Remove logo</button></div>}
+                  <p className="small muted">Larger images are optimized automatically.</p>
+                  {appearance.logo && <div className="field-pair"><Field name="Logo size (%)"><input type="number" min="8" max="25" value={appearance.logoSize} onChange={event => setLook({ logoSize: Number(event.target.value) })}/></Field><button className="button" disabled={preparingLogo} onClick={() => setLook({ logo: '' })}>Remove logo</button></div>}
                 </>}
               </div>
             </details>
