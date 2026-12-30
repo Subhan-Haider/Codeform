@@ -120,14 +120,28 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
 }
 
 function Templates({ openProject, notify }: Pick<Props, 'openProject' | 'notify'>) {
-  return <><PageHeading title="Templates" description="Start with an editable layout for a product, table, asset or business card."/>
-    <div className="template-grid">{templates.map(template => { const design = template.design(); return <article className="panel template-card" key={template.name}>
-      <div className={'template-art tone-' + template.tone}><img src={svgUrl(designImage(design).svg)} alt={template.name + ' preview'}/></div>
-      <div className="template-copy"><span className="template-meta"><span>{template.category}</span><span>{design.width} × {design.height} px</span></span><h2>{template.name}</h2><button className="button template-use" onClick={async () => {
-        const item = newProject('studio', template.design(), template.name);
-        try { await putProject(item); openProject(item); } catch (error) { notify(errorText(error), true); }
-      }}>Use template <ArrowRight size={15}/></button></div>
-    </article>; })}</div>
+  return <>
+    <PageHeading title="Templates" description="Choose a layout and customize it in Design Studio."/>
+    <div className="template-grid">
+      {templates.map(template => {
+        const design = template.design();
+        return <article className="panel template-card" key={template.name}>
+          <div className={'template-art tone-' + template.tone}>
+            <img src={svgUrl(designImage(design).svg)} width={design.width} height={design.height} alt={template.name + ' preview'}/>
+          </div>
+          <div className="template-copy">
+            <div>
+              <h2>{template.name}</h2>
+              <p className="template-meta">{template.category}<span aria-hidden="true">·</span>{design.width} × {design.height} px</p>
+            </div>
+            <button className="button template-use" onClick={async () => {
+              const item = newProject('studio', template.design(), template.name);
+              try { await putProject(item); openProject(item); } catch (error) { notify(errorText(error), true); }
+            }}>Use template <ArrowRight size={16}/></button>
+          </div>
+        </article>;
+      })}
+    </div>
   </>;
 }
 
