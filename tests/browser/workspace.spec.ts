@@ -283,6 +283,24 @@ test('studio object coordinates, undo, and project persistence', async ({ page }
   await expect(page.locator('.layer-select').filter({ hasText: 'Rectangle' })).toBeVisible();
 });
 
+test('long Studio layer labels leave room for visibility controls', async ({ page }) => {
+  await page.goto('/#templates');
+  await page.getByRole('article').filter({ hasText: 'Product label' }).getByRole('button', { name: 'Use template' }).click();
+  const layers = page.getByRole('region', { name: 'Layers' });
+  await layers.getByRole('button', { name: /Grid notebook/ }).click();
+  const text = 'LongLayerName'.repeat(18);
+  await page.getByRole('textbox', { name: 'Text', exact: true }).fill(text);
+  const selected = layers.locator('.selected-layer');
+  await expect(selected).toContainText(text);
+
+  for (const width of [1440, 900, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => layers.evaluate(panel => panel.scrollWidth - panel.clientWidth)).toBe(0);
+    await selected.getByRole('button', { name: 'Hide layer' }).click();
+    await selected.getByRole('button', { name: 'Show layer' }).click();
+  }
+});
+
 test('bulk worker reports duplicates and exports a ZIP', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Bulk generator' })).toHaveCount(0);

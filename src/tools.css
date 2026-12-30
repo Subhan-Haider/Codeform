@@ -254,7 +254,7 @@
 }
 .studio-insert .button:hover:not(:disabled) { background: var(--accent-soft); }
 .studio-insert .button svg { color: var(--accent); }
-.layer-list { display: grid; gap: 4px; }
+.layer-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .layer-list > div { display: flex; align-items: center; border: 1px solid transparent; border-radius: 8px; }
 .layer-list > div:not(.selected-layer):hover { background: var(--nav); }
 .layer-list .selected-layer { border-color: var(--accent-line); background: var(--accent-soft); }
