@@ -8,7 +8,23 @@
 .project-filters { align-items: end; flex-wrap: wrap; }
 .project-list { display: grid; gap: 8px; }
 .project-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-.project-open { display: flex; align-items: center; gap: 9px; text-align: left; border: 0; background: transparent; padding: 0; min-width: 0; }
+.project-open { display: flex; flex: 1; align-items: center; gap: 12px; text-align: left; border: 0; border-radius: 8px; background: transparent; padding: 0; min-width: 0; }
+.project-thumbnail {
+  --project-thumbnail-art-height: 48px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  flex: none;
+  width: 94px;
+  height: calc(var(--project-thumbnail-art-height) + 14px);
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--preview-tint);
+  color: var(--accent);
+}
+.project-thumbnail img { display: block; height: auto; max-height: 100%; object-fit: contain; border-radius: 2px; background: #fff; box-shadow: 0 1px 4px #17212b26; }
 .project-open strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
 .project-open small { color: var(--muted); display: block; margin-top: 2px; font-size: 11px; }
 .template-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
@@ -169,8 +185,6 @@
 /* Filled states and small-screen workspaces */
 .tool-output .empty-state, .collection-panel .empty-state { background: var(--preview-tint); min-height: 250px; }
 .collection-panel .project-filters { padding-bottom: 4px; }
-.project-open .section-icon { width: 44px; height: 44px; }
-.project-open { flex: 1; }
 .project-actions { flex: none; }
 .template-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 550; }
 .template-meta > span:first-child { color: var(--accent); }
@@ -342,6 +356,7 @@
   .tool-output .empty-state { min-height: 200px; }
   .project-row { align-items: flex-start; padding: 10px; }
   .project-open { flex-basis: 100%; }
+  .project-thumbnail { --project-thumbnail-art-height: 42px; width: 80px; }
   .project-actions { width: 100%; border-top: 1px solid var(--border); padding-top: 5px; gap: 5px; }
   .project-actions .link-button { margin-right: auto; }
   .inventory-table { display: block; }

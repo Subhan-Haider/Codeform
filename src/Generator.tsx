@@ -4,14 +4,14 @@ import { buildQr, barcodeFormats, contrastRatio, defaultAppearance, defaultBarco
 import type { Appearance, BarcodeOptions, SymbolImage } from './lib/symbols.ts';
 import { contentTypes, payloadFor } from './lib/payload.ts';
 import type { Fields } from './lib/payload.ts';
+import { getBarcodeDraft, getQrDraft } from './lib/generator-drafts.ts';
+import type { BarcodeDraft, QrDraft } from './lib/generator-drafts.ts';
 import { exportSymbol, rasterFile, rasterImageAccept, svgUrl } from './lib/files.ts';
 import { newProject, putProject } from './lib/projects.ts';
 import type { Project } from './lib/projects.ts';
 import { ColorField, Dialog, Field, Message, PageHeading, errorText } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
-type QrDraft = { type: string; fields: Fields; appearance: Appearance };
-type BarcodeDraft = { format: string; value: string; options: BarcodeOptions };
 const baseQr: QrDraft = { type: 'url', fields: { value: defaultPayload }, appearance: defaultAppearance };
 const baseBarcode: BarcodeDraft = { format: 'Code 128', value: 'CODEFORM-001', options: defaultBarcode };
 const commonQrTypes = [
@@ -36,28 +36,6 @@ const patterns = [
   { value: 'circle', label: 'Dots' },
 ] as const;
 
-function getQrDraft(data: unknown): QrDraft {
-  const draft = data as Partial<QrDraft> | undefined;
-  if (!draft?.type || !contentTypes.some(item => item.id === draft.type)) return baseQr;
-  const fields = Object.fromEntries(Object.entries(draft.fields ?? {}).filter(([, value]) => typeof value === 'string'));
-  const appearance = { ...defaultAppearance };
-  Object.entries(appearance).forEach(([key, value]) => {
-    const candidate = draft.appearance?.[key as keyof Appearance];
-    if (typeof candidate === typeof value) Object.assign(appearance, { [key]: candidate });
-  });
-  return { type: draft.type, fields, appearance };
-}
-function getBarcodeDraft(data: unknown): BarcodeDraft {
-  const draft = data as Partial<BarcodeDraft> | undefined;
-  if (!draft?.format || !findBarcode(draft.format) || typeof draft.value !== 'string') return baseBarcode;
-  const options = { ...defaultBarcode };
-  Object.entries(options).forEach(([key, value]) => {
-    const candidate = draft.options?.[key as keyof BarcodeOptions];
-    if (typeof candidate === typeof value) Object.assign(options, { [key]: candidate });
-  });
-  return { format: draft.format, value: draft.value, options };
-}
-
 function focusContent(fields: HTMLDivElement | null) {
   const input = fields?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
   input?.focus();
@@ -68,8 +46,8 @@ export default function Generator({ mode, project, notify, print, onSave }: {
   mode: 'qr' | 'barcode'; project?: Project; notify: Notice; print: (image: SymbolImage) => void; onSave: (project: Project) => void;
 }) {
   const isQr = mode === 'qr';
-  const [qr, setQr] = useState(() => getQrDraft(isQr ? project?.data : undefined));
-  const [bar, setBar] = useState(() => getBarcodeDraft(isQr ? undefined : project?.data));
+  const [qr, setQr] = useState(() => getQrDraft(isQr ? project?.data : undefined) ?? baseQr);
+  const [bar, setBar] = useState(() => getBarcodeDraft(isQr ? undefined : project?.data) ?? baseBarcode);
   const [save, showSave] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preparingLogo, setPreparingLogo] = useState(false);

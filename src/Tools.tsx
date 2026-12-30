@@ -1,18 +1,65 @@
-import { lazy, useEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRight, Barcode, Copy, FileUp, FolderOpen, Hash, Layers3, LayoutTemplate, Plus, QrCode, Search, Star, Trash2 } from 'lucide-react';
 import { importRows, makeIdentifiers, utmLink, validateGtin } from './lib/batch.ts';
 import type { BatchRequest, BatchResponse } from './batch.worker.ts';
-import { barcodeFormats, checkDigit } from './lib/symbols.ts';
+import { barcodeFormats, buildQr, checkDigit } from './lib/symbols.ts';
 import type { SymbolImage } from './lib/symbols.ts';
 import { newProject, listProjects, putProject, deleteProject, readProject } from './lib/projects.ts';
 import type { Project } from './lib/projects.ts';
 import { csvRow, download, svgUrl } from './lib/files.ts';
-import { designImage, templates } from './lib/design.ts';
+import { blankDesign, designImage, readDesign, templates } from './lib/design.ts';
+import { buildBarcode } from './lib/barcode.ts';
+import { getBarcodeDraft, getQrDraft } from './lib/generator-drafts.ts';
+import { payloadFor } from './lib/payload.ts';
 import { Dialog, EmptyState, Field, LoadingState, Message, PageHeading, errorText } from './ui.tsx';
 import type { Notice } from './ui.tsx';
 
 const Print = lazy(() => import('./Print.tsx'));
 type Props = { page: string; notify: Notice; navigate: (page: string) => void; openProject: (project: Project) => void; printImage?: SymbolImage };
+
+function projectArtwork(tool: Project['tool'], data: unknown) {
+  if (tool === 'qr') {
+    const draft = getQrDraft(data);
+    return draft && buildQr(payloadFor(draft.type, draft.fields), draft.appearance);
+  }
+  if (tool === 'barcode') {
+    const draft = getBarcodeDraft(data);
+    return draft && buildBarcode(draft.format, draft.value, draft.options);
+  }
+  const design = readDesign(data);
+  return design === blankDesign ? undefined : designImage(design);
+}
+
+function ProjectThumbnail({ tool, data }: Pick<Project, 'tool' | 'data'>) {
+  const frame = useRef<HTMLSpanElement>(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const [failedSource, setFailedSource] = useState<string>();
+  useEffect(() => {
+    if (nearViewport || !frame.current) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setNearViewport(true);
+      }
+    }, { rootMargin: '200px' });
+    observer.observe(frame.current);
+    return () => observer.disconnect();
+  }, [nearViewport]);
+
+  const preview = useMemo(() => {
+    if (!nearViewport) return;
+    try {
+      const artwork = projectArtwork(tool, data);
+      if (artwork) return { src: svgUrl(artwork.svg), width: artwork.width, height: artwork.height };
+    } catch {
+      // An invalid draft can still be opened and edited.
+    }
+  }, [tool, data, nearViewport]);
+  const Icon = tool === 'qr' ? QrCode : tool === 'barcode' ? Barcode : LayoutTemplate;
+  return <span className="project-thumbnail" ref={frame} aria-hidden="true">
+    {preview && preview.src !== failedSource ? <img {...preview} alt="" decoding="async" style={{ width: `min(100%, calc(var(--project-thumbnail-art-height) * ${preview.width / preview.height}))` }} onError={() => setFailedSource(preview.src)}/> : <Icon size={21}/>}
+  </span>;
+}
 
 function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' | 'navigate' | 'notify'>) {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -51,18 +98,15 @@ function Projects({ openProject, navigate, notify }: Pick<Props, 'openProject' |
       {loading ? <LoadingState text="Loading projects…"/> : results.length === 0 ? <EmptyState icon={FolderOpen} title={projects.length ? 'No matching projects' : 'No saved projects yet'} description={projects.length ? 'Adjust your search or show all projects.' : 'Save a code or design to find it here.'}>
         {projects.length ? <button className="button" onClick={() => { setSearch(''); setFavorites(false); }}>Reset filters</button> : <button className="button primary" onClick={() => navigate('qr')}>Create a QR code <ArrowRight size={16}/></button>}
       </EmptyState> :
-        <div className="project-list">{results.map(item => {
-          const Icon = item.tool === 'qr' ? QrCode : item.tool === 'barcode' ? Barcode : LayoutTemplate;
-          return <article key={item.id} className="project-row">
-            <button className="project-open" onClick={() => openProject(item)}><span className="section-icon"><Icon size={18}/></span><span><strong>{item.name}</strong><small>{item.tool === 'qr' ? 'QR code' : item.tool === 'barcode' ? 'Barcode' : 'Design'} · {new Date(item.updated).toLocaleDateString()}</small></span></button>
+        <div className="project-list">{results.map(item => <article key={item.id} className="project-row">
+            <button className="project-open" onClick={() => openProject(item)}><ProjectThumbnail tool={item.tool} data={item.data}/><span><strong>{item.name}</strong><small>{item.tool === 'qr' ? 'QR code' : item.tool === 'barcode' ? 'Barcode' : 'Design'} · {new Date(item.updated).toLocaleDateString()}</small></span></button>
             <div className="row project-actions" role="group" aria-label={'Actions for ' + item.name}><button className={'icon-button' + (item.favorite ? ' favorite-on' : '')} aria-label={item.favorite ? 'Remove favorite' : 'Favorite'} title={item.favorite ? 'Remove favorite' : 'Favorite'} onClick={() => void update(() => putProject({ ...item, favorite: !item.favorite }), item.favorite ? 'Removed from favorites.' : 'Added to favorites.')}><Star size={16} fill={item.favorite ? 'currentColor' : 'none'}/></button>
               <button className="link-button" onClick={() => { setRename(item); setName(item.name); }}>Rename</button>
               <button className="icon-button" aria-label="Duplicate project" title="Duplicate project" onClick={() => void update(() => putProject(newProject(item.tool, item.data, item.name + ' copy')), 'Project duplicated.')}><Copy size={16}/></button>
               <button className="icon-button" aria-label="Export project" title="Export project" onClick={() => download(JSON.stringify({ version: 1, project: item }, null, 2), 'codeform-' + item.id + '.json', 'application/json')}><ArrowDownToLine size={16}/></button>
               <button className="icon-button destructive-icon" title="Delete project" aria-label="Delete project" onClick={() => setRemove(item)}><Trash2 size={16}/></button>
             </div>
-          </article>;
-        })}</div>}
+          </article>)}</div>}
     </section>
     {remove && <Dialog title="Delete project" close={() => setRemove(undefined)}>
       <p className="dialog-copy">Delete “{remove.name}” from this device? This cannot be undone.</p>
