@@ -203,6 +203,16 @@ export default function App() {
         </Suspense>
       </main>
     </div>
+    <footer className="site-footer">
+      <div className="site-footer-inner">
+        <span className="footer-brand"><img src="/codeform.svg" alt="" width="26" height="26"/> codeform</span>
+        <nav className="footer-links" aria-label="Footer">
+          <a href="https://support.subhanh.com/">Help &amp; Support</a>
+          <a href="https://about.subhanh.com/">About</a>
+          <a href="https://privacy.subhanh.com/">Privacy &amp; Terms</a>
+        </nav>
+      </div>
+    </footer>
     {palette && <Dialog title="Search tools" description="Find any generator, design tool or setting." className="search-dialog" close={() => setPalette(false)}>
       <form onSubmit={event => { event.preventDefault(); if (match[0]) navigate(match[0].id); }}><Field name="Tool name"><span className="input-icon"><Search size={18}/><input autoFocus value={query} placeholder="Try barcodes or templates" onChange={event => setQuery(event.target.value)}/></span></Field></form>
       <div className="command-list">{match.length ? match.map(({id, icon: Icon, label, description}) => <button key={id} onClick={() => navigate(id)}><span className="command-icon"><Icon size={18}/></span><span className="command-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={15}/></button>) : <EmptyState icon={Search} title="No matching tools." description="Try a different tool name."/>}</div>

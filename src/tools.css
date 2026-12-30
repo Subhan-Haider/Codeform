@@ -89,7 +89,8 @@
 }
 @media print {
   body, .app-shell, .app-content, .main-content { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0; max-width: none; }
-  .topbar, .print-interface, .skip-link, .toast, .nav-backdrop { display: none !important; }
+  .app-shell { display: block; }
+  .topbar, .site-footer, .print-interface, .skip-link, .toast, .nav-backdrop { display: none !important; }
   .print-document { display: block; }
   .paper-output { break-after: page; print-color-adjust: exact; }
   .paper-output:last-child { break-after: auto; }
