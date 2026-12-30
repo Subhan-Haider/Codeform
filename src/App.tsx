@@ -210,6 +210,7 @@ export default function App() {
           <a href="https://support.subhanh.com/">Help &amp; Support</a>
           <a href="https://about.subhanh.com/">About</a>
           <a href="https://privacy.subhanh.com/">Privacy &amp; Terms</a>
+          <a href="https://github.com/Subhan-Haider/Codeform">GitHub</a>
         </nav>
       </div>
     </footer>
